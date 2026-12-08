@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sticky Board</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#121212">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="claude:search" content="가벼운 개인용 스티키 노트 보드. 색과 이름을 붙인 창을 여러 개 띄워두고 일반 노트, 표, 데일리·주간·월간 할 일, 장기 Pending, 반복 루틴·이벤트, 아이디어, 중요 기록, 레퍼런스 창으로 정리한다. 마감 알림은 붉은 느낌표로 표시되고, 끝낸 일은 완료 DB로 모이며, 구조도 창에서 모든 창을 한눈에 보고 이동할 수 있다. Stickies, Google Keep, 칸반과 비슷한 메모 도구. 한국어, 영어, 스페인어 화면을 지원한다.">
+<style>
+/* VOICE: 조용한 업무 도구, 군더더기 없음
+   IDEA: 책상 위 색깔 포스트잇 + 신문 편집부의 정돈된 규칙선
+   PICTURE: 작업 중인 보드 자체 (색 띠 헤더를 단 창들)
+   COLOUR/TYPE: 흰 바탕, 잉크 #121212, 빨강 #e3120b는 알림에만, Inter/시스템 폰트
+   LAYOUT: 좌측 창 목록, 우측 자유 배치 데스크, 폰에서는 한 창씩 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f7,#10191e);--pan:light-dark(#fff,#18242b);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#5d6870,#93a3ad);--line:light-dark(#dfe5e8,#2a3a43);--soft:light-dark(#e3ecf0,#1f2f38);--red:#e3120b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:6px;height:48px;padding:0 12px;background:var(--pan);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:16px;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand i{width:14px;height:14px;background:#f5c518;border-radius:2px;box-shadow:3px 3px 0 #e3120b}
+.tb{height:34px;padding:0 12px;border:1px solid var(--line);background:var(--pan);border-radius:8px;white-space:nowrap}
+.tb:hover{background:var(--soft)}
+.sync{display:inline-flex;align-items:center;gap:6px}.sync i{width:8px;height:8px;border-radius:50%;background:var(--mut)}.sync.ok i{background:#2f9e44}.sync.err i{background:var(--red)}.sync.busy i{background:#d9a400}
+#pin.on{background:var(--ink);color:var(--pan)}
+.dlg label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}.dlg input.in{width:100%;height:40px;font-size:16px}
+.dlg .err{color:var(--red);font-size:13px;min-height:18px;margin-top:6px}.tb.pri{background:var(--ink);color:var(--pan);border-color:var(--ink)}
+.tb:focus-visible,.ib:focus-visible{outline:2px solid #2e6f8e;outline-offset:1px}
+.app{display:flex;height:calc(100% - 48px)}
+.side{width:220px;flex:none;background:var(--pan);border-right:1px solid var(--line);overflow:auto;padding:10px 8px 20px}
+.side h4{margin:14px 8px 4px;font-size:12px;color:var(--mut);font-weight:600}
+.si{display:flex;align-items:center;gap:8px;width:100%;padding:7px 8px;border:0;background:none;border-radius:6px;text-align:left}
+.si:hover{background:var(--soft)}.si.on{font-weight:600}.si.on::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--mut);margin-left:auto}
+.si span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:3px;flex:none;background:var(--c)}
+.note-s{margin:18px 8px 0;font-size:12px;color:var(--mut)}
+.desk{position:relative;flex:1;overflow:auto}
+</style>
+<div class="top">
+  <div class="brand"><i></i>Sticky Board</div>
+  <button class="tb pri" data-act="newmenu" data-i="newWin">+ 새 창</button>
+  <button class="tb" data-act="openmap" data-i="t_map">구조도</button>
+  <button class="tb" data-act="opendone" data-i="t_done">완료 DB</button>
+  <button class="tb" data-act="arrange" data-i="arrange">창 정렬</button>
+  <button class="tb" data-act="data" data-i="data">데이터</button>
+  <button class="tb" id="pin" hidden data-act="pin">📌</button>
+  <button class="tb sync" id="sync" hidden data-act="sync"><i></i><span></span></button>
+  <select class="tb lang" id="lang" aria-label="Language"><option value="ko">한국어</option><option value="en">English</option><option value="es">Español</option></select>
+</div>
+<div class="app">
+  <nav class="side" id="side"></nav>
+  <main class="desk" id="desk"></main>
+</div>
+
+<style>
+.win{position:absolute;display:flex;flex-direction:column;background:var(--pan);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.12);overflow:hidden;resize:both;min-width:240px;min-height:44px}
+.win.min{height:auto!important;resize:none}.win.min .bd{display:none}
+.hd{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 10px;background:var(--c);color:#fff;cursor:grab;touch-action:none;flex:none}
+.hd .ttl{flex:1;border:0;background:transparent;color:#fff;font-weight:600;font-size:14px;padding:3px 4px;border-radius:4px}
+.hd .ttl:focus{background:rgba(255,255,255,.2);outline:none}
+.hd .tp{font-size:11px;opacity:.8;white-space:nowrap}
+.ib{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:inherit;font-size:15px;line-height:1;flex:none}
+.ib:hover{background:rgba(127,127,127,.2)}
+.bang{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font-weight:800;font-size:12px}
+.hd .bang{background:#fff;color:var(--red)}
+.bd{flex:1;overflow:auto;display:flex;flex-direction:column}
+.bd textarea.tx{flex:1;width:100%;border:0;resize:none;padding:12px;background:transparent;font-size:15px;line-height:1.6;outline:none;min-height:120px}
+.bar{display:flex;gap:6px;padding:8px;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.sm{height:30px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--pan);font-size:13px;white-space:nowrap}
+.sm:hover{background:var(--soft)}
+.empty{padding:18px 12px;color:var(--mut);font-size:13px}
+</style>
+
+<style>
+.td{border-bottom:1px solid var(--line);padding:6px 8px}
+.tr{display:flex;align-items:center;gap:6px}
+.tr input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--c)}
+.pn{width:38px;text-align:center;border:1px solid var(--line);border-radius:5px;padding:3px 0;background:var(--soft);font-weight:700}
+.tt{flex:1;border:0;padding:4px;background:transparent;font-weight:500;outline:none;border-radius:4px}
+.tt:focus,.dt textarea:focus{background:var(--soft)}
+.tr2{display:flex;align-items:center;gap:6px;padding:4px 0 0 24px;flex-wrap:wrap}
+.due{border:1px solid var(--line);border-radius:5px;padding:2px 4px;background:var(--pan);font-size:12px}
+.rem{font-size:12px;color:var(--mut);white-space:nowrap}.rem.hot{color:var(--red);font-weight:600}
+.mv{border:1px solid var(--line);border-radius:5px;background:var(--pan);font-size:12px;padding:2px;max-width:130px}
+.dt{display:none;padding:4px 0 2px 24px}.td.open .dt{display:block}
+.dt textarea{width:100%;min-height:54px;border:1px solid var(--line);border-radius:6px;padding:6px;background:transparent;resize:vertical;outline:none;font-size:13px}
+.bang.l1,.bang.l2{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+.bang.l5,.bang.l6{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(1.18)}}
+</style>
+
+<style>
+table.g{border-collapse:collapse;width:100%;font-size:13px}
+table.g th,table.g td{border:1px solid var(--line);padding:5px 7px;min-width:70px;outline:none;vertical-align:top}
+table.g th{background:var(--soft);font-weight:600;text-align:left}
+table.g td:focus,table.g th:focus{box-shadow:inset 0 0 0 2px var(--c)}
+.links{padding:8px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:14px;background:var(--pan);font-size:13px}
+.chip b{font-weight:500;cursor:pointer}.chip b:hover{text-decoration:underline}
+.chip .ib{width:22px;height:22px;font-size:13px}
+.rf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 8px;border-bottom:1px solid var(--line)}
+.rl{flex:1;min-height:120px;overflow:auto;padding:4px 8px 8px}
+.rl h6{margin:10px 2px 6px;font-size:12px;color:var(--mut);font-weight:600}.rl h6 span{font-weight:400}
+.rc{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;margin-bottom:6px;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;background:var(--pan);text-align:left}
+.rc:hover{background:var(--soft)}.rc>span{flex:1}.rc b{display:block;font-weight:600}
+.rc small{display:block;color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.op{font-style:normal;font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:1px 7px}
+.bd textarea.rmemo{flex:none;min-height:70px;height:80px;border-top:1px solid var(--line);font-size:13px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100001;background:var(--ink);color:var(--pan);padding:10px 16px;border-radius:8px;font-size:13px;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.rf .nm{font-weight:500}.rf code{display:block;font-size:11px;color:var(--mut);overflow-wrap:anywhere}
+.rf>div{flex:1 1 160px}
+.kd{flex:none;min-width:54px;text-align:center;font-size:11px;font-weight:700;padding:3px 6px;border-radius:5px;background:var(--soft);color:var(--mut);white-space:nowrap}
+.kd.fd{background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c)}
+.pathin{display:block;width:100%;margin-top:4px;height:28px;font-size:12px}
+.drop{margin:8px;padding:12px;border:2px dashed var(--line);border-radius:8px;text-align:center;color:var(--mut);font-size:13px}
+.win.over .drop{border-color:var(--c);background:var(--soft);color:var(--ink)}
+.in{height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--pan);font-size:13px;flex:1}
+table.dn{border-collapse:collapse;width:100%;font-size:12px}
+table.dn th,table.dn td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.dn th{color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--pan)}
+.map{position:relative;flex:1;padding:16px;display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:28px;min-width:600px;align-content:start}
+.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.col h5{margin:0 0 8px;font-size:12px;color:var(--mut)}
+.nd{position:relative;display:block;word-break:keep-all;width:100%;margin-bottom:10px;padding:8px 10px;border:2px solid var(--c);border-left-width:8px;border-radius:8px;background:var(--pan);text-align:left;font-weight:600}
+.nd small{display:block;font-weight:400;color:var(--mut);font-size:11px}
+.nd:hover{background:var(--soft)}
+</style>
+
+<style>
+.pop{position:fixed;z-index:99999;background:var(--pan);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;min-width:200px}
+.pop button.mi{display:flex;width:100%;gap:8px;align-items:center;padding:8px 10px;border:0;background:none;border-radius:6px;text-align:left}
+.pop button.mi:hover{background:var(--soft)}
+.sw{display:flex;gap:6px;padding:6px 8px;flex-wrap:wrap}
+.sw button{width:24px;height:24px;border-radius:6px;border:2px solid transparent;background:var(--c)}
+.sw button.on{border-color:var(--ink)}
+.ov{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.35);display:grid;place-items:center;padding:16px}
+.dlg{background:var(--pan);border-radius:12px;padding:18px;width:min(560px,100%);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.dlg h3{margin:0 0 8px;font-size:17px}.dlg p{margin:0 0 12px;color:var(--mut)}
+.dlg textarea{width:100%;height:220px;border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,Menlo,monospace;background:var(--bg)}
+.dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+@media(max-width:700px){
+  .top{overflow-x:auto}.top .tb{flex:none}.top .tb:not(.pri){padding:0 8px;font-size:13px}.brand{font-size:0}.brand i{font-size:0}
+  .app{flex-direction:column}.top [data-act=arrange]{display:none}
+  .side{width:auto;display:flex;gap:4px;overflow-x:auto;padding:6px;border-right:0;border-bottom:1px solid var(--line);flex:none}
+  .side h4,.note-s{display:none}.si{width:auto;flex:none;border:1px solid var(--line)}.si.on::after{display:none}
+  .si.fo{background:var(--soft);font-weight:600}
+  .desk{padding:8px}
+  .win{position:relative!important;left:auto!important;top:auto!important;width:auto!important;height:calc(100% - 4px)!important;resize:none}
+  .win:not(.fo){display:none}
+  .map{grid-template-columns:minmax(0,1fr);min-width:0}
+  .tr2{padding-left:0}
+}
+</style>
+
+<script>
+{
+const KEY='stickyboard.v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+const L={
+ko:{t_daily:'데일리 할 일',t_weekly:'주간 할 일',t_monthly:'월간 할 일',t_pending:'장기·Pending',t_routine:'루틴·이벤트',t_note:'일반 노트',t_grid:'표 (행·열)',t_idea:'아이디어 노트',t_record:'중요 기록',t_ref:'레퍼런스',t_map:'구조도',t_done:'완료 DB',
+ g_todo:'할 일',g_note:'노트',g_tool:'도구',newWin:'+ 새 창',arrange:'창 정렬',data:'데이터',
+ rep_none:'반복 없음',rep_daily:'매일',rep_weekday:'평일 (월~금)',rep_weekly:'매주',rep_monthly:'매월',rep_yearly:'매년',
+ overdue:'마감 지남',minLeft:n=>`${n}분 남음`,hrLeft:n=>`${n}시간 남음`,dayLeft:n=>`${n}일 남음`,noDue:'마감 없음',
+ cols:['항목','내용','비고'],newCol:'새 열',sampleNote:'예시 데이터로 시작했어요. 자유롭게 고치거나 지우세요.',
+ doneL:'완료',pri:'우선순위',titlePh:'할 일 제목',detail:'상세 내용',del:'삭제',due:'마감',repeat:'반복',move:'이동…',
+ notePh:'메모',ideaPh:'떠오른 아이디어를 적어두세요',searchNotes:'노트 검색',addIdea:'+ 아이디어',addGrid:'+ 표',addNote:'+ 노트',memoPh:'기록 메모 (선택)',
+ addRow:'+ 행',addCol:'+ 열',delRow:'− 행',delCol:'− 열',addItem:'+ 할 일',sortPri:'우선순위 정렬',sortDue:'마감순 정렬',emptyTodo:'할 일이 없어요. "+ 할 일"로 추가하세요.',
+ name:'이름',pathPh:'경로 (예: ~/Documents/보고서)',add:'추가',drop:'📥 Finder에서 파일이나 폴더를 여기로 끌어다 놓으세요',folder:'폴더',file:'파일',open:'열기',noName:'(이름 없음)',
+ pathIn:'경로 붙여넣기 — Finder에서 항목 선택 후 ⌥⌘C',reveal:'📂 위치로 이동',revealT:'Finder에서 위치 보기',copyPath:'경로 복사',emptyRef:'자주 여는 파일이나 폴더 경로를 등록하세요.',
+ webNote:'"위치로 이동"과 "열기"는 Mac 앱 버전에서 Finder와 연결돼 작동합니다. 웹 버전에서는 누르면 경로가 복사돼요.',
+ nNotes:n=>` · 노트 ${n}개`,nItems:n=>` · ${n}건`,searchDone:'완료한 일 검색',count:n=>`${n}건`,noResults:'검색 결과가 없어요.',emptyDone:'아직 완료한 일이 없어요. 할 일을 체크하면 여기로 모입니다.',
+ colTask:'할 일',colFrom:'원래 창',colDone:'완료',restore:'되돌리기',gridSize:(r,c)=>`${r}행 × ${c}열`,empty:'비어 있음',emptyRec:'아직 노트가 없어요. 위 버튼으로 아이디어 노트나 표를 만들어 보세요.',openTag:'열림',
+ winName:'창 이름',menuT:'색·삭제',fold:'접기',close:'닫기',noWin:'열린 창이 없어요. 왼쪽 목록에서 창을 열거나 "+ 새 창"을 누르세요.',
+ arTile:'▦ 바둑판 정렬',arCascade:'▤ 계단식 정렬',arType:'☰ 종류별 정렬',arFold:'– 모두 접기',arUnfold:'▢ 모두 펼치기',
+ cantUndo:'되돌릴 수 없어요.',cancel:'취소',copied:'복사됨',copyFail:'복사 실패',dataT:'데이터 백업·옮기기',dataP:'이 브라우저에만 저장돼요. 아래 내용을 복사해 두면 백업이 되고, 다른 기기에 붙여넣어 가져올 수 있어요.',
+ imp:'붙여넣은 내용 가져오기',copy:'복사',badFmt:'형식이 맞지 않아요',delWin:n=>`"${n}" 창을 삭제할까요?`,delWinBtn:'창 삭제',delTask:n=>`"${n}" 할 일을 삭제할까요?`,untitled:'제목 없음',delDone:'완료 기록을 삭제할까요?',color:'색',
+ cantOpen:'열 수 없어요: 경로를 확인하세요',pathCopied:'경로를 복사했어요',webCopied:'웹 버전이라 경로를 복사했어요. Finder에서 ⌘⇧G로 붙여넣으면 바로 이동합니다.',
+ sync:'동기화',syncOn:'동기화됨',syncOff:'로그인 필요',syncErr:'오프라인',syncBusy:'동기화 중…',email:'이메일',password:'비밀번호',login:'로그인',signup:'가입',logout:'로그아웃',syncNow:'지금 동기화',lastSync:'마지막 동기화',syncT:'기기 간 동기화',syncP:'Mac과 핸드폰에서 같은 계정으로 로그인하면 메모가 자동으로 맞춰집니다.',signedUp:'가입했어요. 확인 메일이 오면 링크를 누른 뒤 로그인하세요.',pin:'항상 위에 표시',
+ dropped:'이름과 종류를 저장했어요. 웹 버전은 보안상 경로를 못 읽어서, Finder에서 ⌥⌘C로 경로를 복사해 붙여넣어 주세요.'},
+en:{t_daily:'Daily To-Do',t_weekly:'Weekly To-Do',t_monthly:'Monthly To-Do',t_pending:'Long-term · Pending',t_routine:'Routines · Events',t_note:'Note',t_grid:'Table',t_idea:'Ideas',t_record:'Key Records',t_ref:'References',t_map:'Structure Map',t_done:'Done Archive',
+ g_todo:'To-Do',g_note:'Notes',g_tool:'Tools',newWin:'+ New window',arrange:'Arrange',data:'Data',
+ rep_none:'No repeat',rep_daily:'Daily',rep_weekday:'Weekdays (Mon–Fri)',rep_weekly:'Weekly',rep_monthly:'Monthly',rep_yearly:'Yearly',
+ overdue:'Overdue',minLeft:n=>`${n} min left`,hrLeft:n=>`${n} h left`,dayLeft:n=>`${n} ${n===1?'day':'days'} left`,noDue:'No due date',
+ cols:['Item','Details','Notes'],newCol:'New column',sampleNote:'Started with sample data. Edit or delete it freely.',
+ doneL:'Done',pri:'Priority',titlePh:'Task title',detail:'Details',del:'Delete',due:'Due',repeat:'Repeat',move:'Move…',
+ notePh:'Note',ideaPh:'Jot down your ideas',searchNotes:'Search notes',addIdea:'+ Idea',addGrid:'+ Table',addNote:'+ Note',memoPh:'Memo (optional)',
+ addRow:'+ Row',addCol:'+ Column',delRow:'− Row',delCol:'− Column',addItem:'+ Task',sortPri:'Sort by priority',sortDue:'Sort by due date',emptyTodo:'No tasks yet. Add one with "+ Task".',
+ name:'Name',pathPh:'Path (e.g. ~/Documents/Report)',add:'Add',drop:'📥 Drag files or folders here from Finder',folder:'Folder',file:'File',open:'Open',noName:'(no name)',
+ pathIn:'Paste path: select it in Finder, then press ⌥⌘C',reveal:'📂 Show in Finder',revealT:'Show in Finder',copyPath:'Copy path',emptyRef:'Add files or folders you open often.',
+ webNote:'"Show in Finder" and "Open" work in the Mac app. In the web version they copy the path.',
+ nNotes:n=>` · ${n} notes`,nItems:n=>` · ${n} items`,searchDone:'Search completed tasks',count:n=>`${n} items`,noResults:'No results.',emptyDone:'Nothing completed yet. Checked tasks land here.',
+ colTask:'Task',colFrom:'From',colDone:'Completed',restore:'Restore',gridSize:(r,c)=>`${r} rows × ${c} cols`,empty:'Empty',emptyRec:'No notes yet. Create an idea note or a table with the buttons above.',openTag:'Open',
+ winName:'Window name',menuT:'Color · Delete',fold:'Collapse',close:'Close',noWin:'No open windows. Open one from the list or press "+ New window".',
+ arTile:'▦ Tile',arCascade:'▤ Cascade',arType:'☰ Group by type',arFold:'– Collapse all',arUnfold:'▢ Expand all',
+ cantUndo:"This can't be undone.",cancel:'Cancel',copied:'Copied',copyFail:'Copy failed',dataT:'Backup & transfer',dataP:'Your data is saved only in this browser. Copy the text below as a backup, or paste it on another device to import it.',
+ imp:'Import pasted data',copy:'Copy',badFmt:'Invalid format',delWin:n=>`Delete the window "${n}"?`,delWinBtn:'Delete window',delTask:n=>`Delete the task "${n}"?`,untitled:'Untitled',delDone:'Delete this record?',color:'Color',
+ cantOpen:"Can't open it. Check the path.",pathCopied:'Path copied',webCopied:'Path copied (web version). In Finder, press ⌘⇧G and paste it to go there.',
+ sync:'Sync',syncOn:'Synced',syncOff:'Sign in',syncErr:'Offline',syncBusy:'Syncing…',email:'Email',password:'Password',login:'Sign in',signup:'Sign up',logout:'Sign out',syncNow:'Sync now',lastSync:'Last synced',syncT:'Sync across devices',syncP:'Sign in with the same account on your Mac and phone and your notes stay in step.',signedUp:'Signed up. If a confirmation email arrives, click its link, then sign in.',pin:'Keep on top',
+ dropped:"Name and type saved. The web version can't read file paths, so copy the path in Finder with ⌥⌘C and paste it."},
+es:{t_daily:'Tareas diarias',t_weekly:'Tareas semanales',t_monthly:'Tareas mensuales',t_pending:'Largo plazo · Pendiente',t_routine:'Rutinas · Eventos',t_note:'Nota',t_grid:'Tabla',t_idea:'Ideas',t_record:'Registros clave',t_ref:'Referencias',t_map:'Mapa',t_done:'Archivo de completadas',
+ g_todo:'Tareas',g_note:'Notas',g_tool:'Herramientas',newWin:'+ Nueva ventana',arrange:'Organizar',data:'Datos',
+ rep_none:'Sin repetición',rep_daily:'Diario',rep_weekday:'Días laborables (lun–vie)',rep_weekly:'Semanal',rep_monthly:'Mensual',rep_yearly:'Anual',
+ overdue:'Vencida',minLeft:n=>`Quedan ${n} min`,hrLeft:n=>`Quedan ${n} h`,dayLeft:n=>`Quedan ${n} ${n===1?'día':'días'}`,noDue:'Sin fecha límite',
+ cols:['Elemento','Detalle','Notas'],newCol:'Nueva columna',sampleNote:'Empezamos con datos de ejemplo. Puedes editarlos o borrarlos.',
+ doneL:'Completada',pri:'Prioridad',titlePh:'Título de la tarea',detail:'Detalles',del:'Eliminar',due:'Fecha límite',repeat:'Repetir',move:'Mover…',
+ notePh:'Nota',ideaPh:'Anota tus ideas',searchNotes:'Buscar notas',addIdea:'+ Idea',addGrid:'+ Tabla',addNote:'+ Nota',memoPh:'Memo (opcional)',
+ addRow:'+ Fila',addCol:'+ Columna',delRow:'− Fila',delCol:'− Columna',addItem:'+ Tarea',sortPri:'Ordenar por prioridad',sortDue:'Ordenar por fecha',emptyTodo:'No hay tareas. Añade una con "+ Tarea".',
+ name:'Nombre',pathPh:'Ruta (p. ej. ~/Documents/Informe)',add:'Añadir',drop:'📥 Arrastra aquí archivos o carpetas desde Finder',folder:'Carpeta',file:'Archivo',open:'Abrir',noName:'(sin nombre)',
+ pathIn:'Pega la ruta: selecciónalo en Finder y pulsa ⌥⌘C',reveal:'📂 Mostrar en Finder',revealT:'Mostrar en Finder',copyPath:'Copiar ruta',emptyRef:'Añade archivos o carpetas que abras a menudo.',
+ webNote:'"Mostrar en Finder" y "Abrir" funcionan en la app de Mac. En la versión web copian la ruta.',
+ nNotes:n=>` · ${n} notas`,nItems:n=>` · ${n} elementos`,searchDone:'Buscar tareas completadas',count:n=>`${n} elementos`,noResults:'Sin resultados.',emptyDone:'Aún no hay tareas completadas. Las tareas marcadas aparecen aquí.',
+ colTask:'Tarea',colFrom:'Origen',colDone:'Completada',restore:'Restaurar',gridSize:(r,c)=>`${r} filas × ${c} col.`,empty:'Vacío',emptyRec:'Aún no hay notas. Crea una nota de ideas o una tabla con los botones de arriba.',openTag:'Abierta',
+ winName:'Nombre de la ventana',menuT:'Color · Eliminar',fold:'Contraer',close:'Cerrar',noWin:'No hay ventanas abiertas. Abre una de la lista o pulsa "+ Nueva ventana".',
+ arTile:'▦ Mosaico',arCascade:'▤ Cascada',arType:'☰ Agrupar por tipo',arFold:'– Contraer todo',arUnfold:'▢ Expandir todo',
+ cantUndo:'No se puede deshacer.',cancel:'Cancelar',copied:'Copiado',copyFail:'Error al copiar',dataT:'Copia de seguridad y transferencia',dataP:'Tus datos solo se guardan en este navegador. Copia el texto como respaldo o pégalo en otro dispositivo para importarlo.',
+ imp:'Importar datos pegados',copy:'Copiar',badFmt:'Formato no válido',delWin:n=>`¿Eliminar la ventana "${n}"?`,delWinBtn:'Eliminar ventana',delTask:n=>`¿Eliminar la tarea "${n}"?`,untitled:'Sin título',delDone:'¿Eliminar este registro?',color:'Color',
+ cantOpen:'No se puede abrir. Revisa la ruta.',pathCopied:'Ruta copiada',webCopied:'Ruta copiada (versión web). En Finder, pulsa ⌘⇧G y pégala para ir allí.',
+ sync:'Sincronizar',syncOn:'Sincronizado',syncOff:'Inicia sesión',syncErr:'Sin conexión',syncBusy:'Sincronizando…',email:'Correo',password:'Contraseña',login:'Iniciar sesión',signup:'Registrarse',logout:'Cerrar sesión',syncNow:'Sincronizar ahora',lastSync:'Última sincronización',syncT:'Sincronización entre dispositivos',syncP:'Inicia sesión con la misma cuenta en tu Mac y tu teléfono y tus notas se mantienen al día.',signedUp:'Registro hecho. Si llega un correo de confirmación, abre el enlace e inicia sesión.',pin:'Mantener encima',
+ dropped:'Nombre y tipo guardados. La versión web no puede leer rutas: cópiala en Finder con ⌥⌘C y pégala.'}};
+let LANG='ko';
+const _=(k,...a)=>{const v=(L[LANG]&&L[LANG][k]!==undefined)?L[LANG][k]:L.ko[k];return typeof v==='function'?v(...a):v};
+const tl=k=>_('t_'+k);
+const TYPES={daily:{g:'todo'},weekly:{g:'todo'},monthly:{g:'todo'},pending:{g:'todo'},routine:{g:'todo'},note:{g:'note'},grid:{g:'note'},idea:{g:'note'},record:{g:'note'},ref:{g:'tool'},map:{g:'tool'},done:{g:'tool'}};
+const GROUPS=['todo','note','tool'];
+const COLORS=['#e3120b','#e8590c','#d9a400','#2f9e44','#0c8599','#2e6f8e','#5f3dc4','#c2255c','#495057'];
+const DEF={daily:'#e3120b',weekly:'#e8590c',monthly:'#d9a400',pending:'#2e6f8e',routine:'#c2255c',note:'#495057',grid:'#2f9e44',idea:'#d9a400',record:'#5f3dc4',ref:'#0c8599',map:'#121212',done:'#495057'};
+const isTodo=t=>t in TYPES&&TYPES[t].g==='todo';
+function kindOf(r){if(r.kind==='folder')return _('folder');const n=(r.path||r.name||'').replace(/\/$/,'').split('/').pop();
+  if(r.kind==='file'||/\.[A-Za-z0-9]{1,6}$/.test(n)){const m=n.match(/\.([A-Za-z0-9]{1,6})$/);return m?m[1].toUpperCase():_('file')}return _('folder')}
+const NATIVE=!!(window.__TAURI__&&window.__TAURI__.core);
+async function nativeOpen(path,reveal){
+  if(!NATIVE)return false;
+  const T=window.__TAURI__;
+  try{let p=path;if(/^~(\/|$)/.test(p)){const h=(await T.path.homeDir()).replace(/\/$/,'');p=h+p.slice(1)}
+    if(T.opener){reveal?await T.opener.revealItemInDir(p):await T.opener.openPath(p)}
+    else{reveal?await T.core.invoke('plugin:opener|reveal_item_in_dir',{paths:[p]}):await T.core.invoke('plugin:opener|open_path',{path:p})}
+    return true}catch(e){toast(_('cantOpen'));return true}
+}
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+const mobile=()=>matchMedia('(max-width:700px)').matches;
+
+/* ---------- 날짜 ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const localDT=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const later=(h)=>localDT(new Date(Date.now()+h*3600e3));
+const fmtDT=ms=>{const d=new Date(ms);return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const REPK=['','daily','weekday','weekly','monthly','yearly'];
+function nextDue(due,rep){
+  const d=new Date(due);if(!due||isNaN(d))return due;
+  const now=Date.now();let guard=0;
+  do{
+    if(rep==='daily')d.setDate(d.getDate()+1);
+    else if(rep==='weekday'){do d.setDate(d.getDate()+1);while(d.getDay()===0||d.getDay()===6)}
+    else if(rep==='weekly')d.setDate(d.getDate()+7);
+    else if(rep==='monthly')d.setMonth(d.getMonth()+1);
+    else if(rep==='yearly')d.setFullYear(d.getFullYear()+1);
+    else break;
+  }while(d.getTime()<=now&&++guard<5000);
+  return localDT(d);
+}
+function alertOf(due){
+  if(!due)return null;
+  const d=new Date(due).getTime()-Date.now();
+  if(isNaN(d))return null;
+  const M=60e3,H=60*M,D=24*H;
+  const left=d<0?_('overdue'):d<H?_('minLeft',Math.ceil(d/M)):d<D?_('hrLeft',Math.floor(d/H)):_('dayLeft',Math.floor(d/D));
+  const lv=d<0?6:d<=15*M?5:d<=H?4:d<=D?3:d<=3*D?2:d<=7*D?1:0;
+  return {lv,left};
+}
+
+/* ---------- 상태 ---------- */
+let S;
+function mk(type,o={}){
+  const w={id:uid(),type,title:tl(type),color:DEF[type],x:30,y:30,w:340,h:300,open:true,min:false,z:++S.z};
+  if(type==='note'||type==='idea')w.text='';
+  if(type==='record'){w.text='';w.links=[]}
+  if(type==='grid'){w.cols=[..._('cols')];w.rows=[['','',''],['','','']];w.w=420}
+  if(isTodo(type)){w.items=[];w.w=420;w.h=340}
+  if(type==='ref')w.items=[];
+  if(type==='map'){w.w=600;w.h=420}
+  if(type==='done'){w.w=560;w.h=360}
+  return Object.assign(w,o);
+}
+function sample(){
+  S={v:1,z:10,wins:[],done:[],focus:null};
+  const it=(pri,title,due,detail='')=>({id:uid(),pri,title,detail,due});
+  const d=mk('daily',{x:20,y:20,items:[it(1,'시험 프로토콜 검토 후 회신',later(0.2),'수정 코멘트 정리해서 보내기'),it(2,'공급업체 미팅 질문 리스트',later(26)),it(3,'주간 보고서 초안','')]});
+  const w=mk('weekly',{x:460,y:20,h:220,items:[it(1,'샘플 발송 일정 확정',later(70))]});
+  const p=mk('pending',{x:460,y:260,h:220,items:[it(1,'고객사 시험 결과 대기','', '결과 나오면 데일리로 옮기기'),it(2,'규제 서류 회신 대기',later(150))]});
+  const i=mk('idea',{x:20,y:380,w:300,h:200,text:'• 제품별 용량 계산기 만들기\n• 시험 데이터 한 곳에 모으기'});
+  const g=mk('grid',{x:900,y:20,w:400,h:200,cols:['제품','용량','비고'],rows:[['A 제품','0.02%','양계'],['B 제품','0.5 kg/t','양돈']]});
+  const r=mk('record',{x:340,y:500,w:360,h:220,text:'중요 결정 사항과 기준을 모아두는 곳.',links:[]});
+  const f=mk('ref',{x:900,y:240,w:400,h:220,items:[{id:uid(),name:'문서 폴더',path:'~/Documents'},{id:uid(),name:'다운로드',path:'~/Downloads'}]});
+  r.links=[i.id,g.id];
+  S.wins=[d,w,p,i,g,r,f];S.focus=d.id;
+  S.sample=true;
+}
+function load(){
+  try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&Array.isArray(j.wins)){S=j;S.done=S.done||[];return}}catch(e){}
+  sample();
+}
+let st;
+let quiet=false;
+function save(){if(!quiet){S.rev=(S.rev||0)+1;S.editedAt=Date.now()}clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300);if(!quiet)schedulePush()}
+
+/* ---------- 동기화 (Supabase REST, 라이브러리 없음) ---------- */
+const SB_URL='https://avtwlvkmywnnqoprzsjd.supabase.co',SB_KEY='sb_publishable_eM_svBsdBfiZy8a_Day2Cg_GJaKOd4G';   /* 빌드할 때 채움 */
+const AKEY='stickyboard.auth';
+const canSync=()=>!!(SB_URL&&SB_KEY)&&!/claude\.ai|claudeusercontent|claude\.site/.test(location.hostname);
+let AUTH=null;try{AUTH=JSON.parse(localStorage.getItem(AKEY))}catch(e){}
+let syncState='off',lastSync=0,pushT=null,busy=false;
+function setSync(st2){syncState=st2;const b=$('#sync');if(!b)return;b.hidden=!canSync();b.className='tb sync '+({on:'ok',err:'err',busy:'busy'}[st2]||'');
+  b.querySelector('span').textContent=_({on:'syncOn',err:'syncErr',busy:'syncBusy'}[st2]||'syncOff')}
+async function sbAuth(path,body){const r=await fetch(SB_URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||j.message||('HTTP '+r.status));return j}
+function setSession(j){AUTH={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,email:j.user&&j.user.email,uid:j.user&&j.user.id};try{localStorage.setItem(AKEY,JSON.stringify(AUTH))}catch(e){}}
+async function token(){if(!AUTH)return null;if(Date.now()>AUTH.expires_at-60e3)setSession(await sbAuth('token?grant_type=refresh_token',{refresh_token:AUTH.refresh_token}));return AUTH.access_token}
+async function rest(method,q,body){const tok=await token();const r=await fetch(SB_URL+'/rest/v1/boards'+q,{method,headers:{apikey:SB_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:body?JSON.stringify(body):undefined});
+  if(r.status===401){AUTH=null;try{localStorage.removeItem(AKEY)}catch(e){}setSync('off');throw new Error('auth')}
+  if(!r.ok)throw new Error('HTTP '+r.status);return method==='GET'?r.json():null}
+function schedulePush(){if(!canSync()||!AUTH)return;clearTimeout(pushT);pushT=setTimeout(push,1500)}
+async function push(){if(!canSync()||!AUTH||busy)return;busy=true;setSync('busy');
+  try{const now=new Date().toISOString();const rev=S.rev;await rest('POST','?on_conflict=user_id',{user_id:AUTH.uid,data:S,updated_at:now});
+    S.pushedRev=rev;S.remoteAt=now;lastSync=Date.now();setSync('on');try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  catch(e){setSync(AUTH?'err':'off')}finally{busy=false}}
+async function pull(){if(!canSync()||!AUTH||busy)return;busy=true;setSync('busy');
+  try{const rows=await rest('GET','?select=data,updated_at&user_id=eq.'+AUTH.uid);const row=rows[0];busy=false;
+    if(!row){await push();return}
+    const first=!S.remoteAt; /* 이 기기의 첫 동기화: 클라우드 데이터를 우선 (로컬은 백업) */
+    if(first){try{localStorage.setItem(KEY+'.backup',JSON.stringify(S))}catch(e){}}
+    const remoteNewer=first||new Date(row.updated_at)>new Date(S.remoteAt);
+    const localDirty=!first&&S.rev!==S.pushedRev;
+    if(remoteNewer&&!localDirty){const lang=S.lang;S=row.data;S.lang=S.lang||lang;S.pushedRev=S.rev;S.remoteAt=row.updated_at;S.done=S.done||[];
+      quiet=true;applyLang();render();quiet=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+    else if(localDirty){await push();return}
+    lastSync=Date.now();setSync('on')}
+  catch(e){busy=false;setSync(AUTH?'err':'off')}}
+let syncing=false;
+function startSync(){pull();if(syncing)return;syncing=true;setInterval(pull,30000);addEventListener('focus',pull);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
+function syncDialog(){
+  const o=dialog(AUTH?`<h3>${_('syncT')}</h3><p>${esc(AUTH.email||'')}<br>${_('lastSync')}: ${lastSync?fmtDT(lastSync):'—'}</p><div class="row"><button class="tb" data-x>${_('close')}</button><button class="tb" data-out>${_('logout')}</button><button class="tb pri" data-now>${_('syncNow')}</button></div>`
+   :`<h3>${_('syncT')}</h3><p>${_('syncP')}</p><form data-f><label>${_('email')}</label><input class="in" type="email" name="e" autocomplete="username" required><label>${_('password')}</label><input class="in" type="password" name="p" autocomplete="current-password" minlength="6" required><div class="err" data-err></div>
+    <div class="row"><button type="button" class="tb" data-x>${_('close')}</button><button type="button" class="tb" data-up>${_('signup')}</button><button class="tb pri">${_('login')}</button></div></form>`);
+  if(AUTH){o.querySelector('[data-now]').onclick=async()=>{o.remove();if(S.rev!==S.pushedRev)await push();else await pull()};
+    o.querySelector('[data-out]').onclick=()=>{AUTH=null;try{localStorage.removeItem(AKEY)}catch(e){}o.remove();setSync('off')};return}
+  const f=o.querySelector('form'),err=o.querySelector('[data-err]');
+  const go=async up=>{const e=f.e.value.trim(),p=f.p.value;if(!e||p.length<6){err.textContent=_('password')+' ≥ 6';return}err.textContent='…';
+    try{const j=up?await sbAuth('signup',{email:e,password:p}):await sbAuth('token?grant_type=password',{email:e,password:p});
+      if(!j.access_token){err.textContent=_('signedUp');return}setSession(j);o.remove();S.remoteAt=null;startSync()}catch(x){err.textContent=x.message}};
+  f.addEventListener('submit',ev=>{ev.preventDefault();go(false)});o.querySelector('[data-up]').onclick=()=>go(true);f.e.focus()}
+const W=id=>S.wins.find(w=>w.id===id);
+
+/* ---------- 사이드바 ---------- */
+function badgeCount(w){if(!isTodo(w.type))return 0;return w.items.filter(i=>{const a=alertOf(i.due);return a&&a.lv>=1}).length}
+function renderSide(){
+  const html=GROUPS.map(g=>{
+    const ws=S.wins.filter(w=>TYPES[w.type].g===g);
+    if(!ws.length)return '';
+    return `<h4>${_('g_'+g)}</h4>`+ws.map(w=>{const b=badgeCount(w);return `<button class="si${w.open?' on':''}${S.focus===w.id?' fo':''}" data-open="${w.id}" style="--c:${esc(w.color)}"><i class="dot"></i><span>${esc(w.title)}</span>${b?`<em class="bang">!</em>`:''}</button>`}).join('');
+  }).join('');
+  $('#side').innerHTML=html+(S.sample?`<p class="note-s">${_('sampleNote')}</p>`:'');
+}
+
+/* ---------- 창 본문 ---------- */
+function todoRow(w,i){
+  const a=alertOf(i.due);
+  const others=S.wins.filter(x=>isTodo(x.type)&&x.id!==w.id);
+  return `<div class="td" data-i="${i.id}">
+   <div class="tr"><input type="checkbox" data-doneit="${i.id}" aria-label="${_('doneL')}">
+    <input class="pn" type="number" min="1" value="${esc(i.pri)}" data-k="pri" aria-label="${_('pri')}">
+    <input class="tt" value="${esc(i.title)}" data-k="title" placeholder="${_('titlePh')}">
+    <span data-alert>${a&&a.lv?`<em class="bang l${a.lv}" title="${a.left}">!</em>`:''}</span>
+    <button class="ib" data-act="detail" title="${_('detail')}">▾</button>
+    <button class="ib" data-act="delit" title="${_('del')}">×</button></div>
+   <div class="tr2"><input class="due" type="datetime-local" value="${esc(i.due)}" data-k="due" aria-label="${_('due')}">
+    <span class="rem${a&&a.lv>=3?' hot':''}" data-rem>${a?a.left:_('noDue')}</span>
+    ${w.type==='routine'?`<select class="mv" data-k="rep" aria-label="${_('repeat')}">${REPK.map(k=>`<option value="${k}"${(i.rep||'')===k?' selected':''}>🔁 ${_('rep_'+(k||'none'))}</option>`).join('')}</select>`:''}
+    <select class="mv" data-move="${i.id}"><option value="">${_('move')}</option>${others.map(x=>`<option value="${x.id}">→ ${esc(x.title)}</option>`).join('')}</select></div>
+   <div class="dt"><textarea data-k="detail" placeholder="${_('detail')}">${esc(i.detail)}</textarea></div></div>`;
+}
+function body(w){
+  switch(w.type){
+  case 'note':case 'idea':
+    return `<textarea class="tx" data-f="text" placeholder="${w.type==='idea'?_('ideaPh'):_('notePh')}">${esc(w.text)}</textarea>`;
+  case 'record':
+    return `<div class="bar"><input class="in" data-rq placeholder="${_('searchNotes')}" value="${esc(recQ)}"><button class="sm" data-newk="idea">${_('addIdea')}</button><button class="sm" data-newk="grid">${_('addGrid')}</button><button class="sm" data-newk="note">${_('addNote')}</button></div>
+     <div class="rl" data-rlist>${recordList()}</div>
+     <textarea class="tx rmemo" data-f="text" placeholder="${_('memoPh')}">${esc(w.text)}</textarea>`;
+  case 'grid':
+    return `<div class="bar"><button class="sm" data-act="addrow">${_('addRow')}</button><button class="sm" data-act="addcol">${_('addCol')}</button><button class="sm" data-act="delrow">${_('delRow')}</button><button class="sm" data-act="delcol">${_('delCol')}</button></div>
+     <div style="overflow:auto;padding:8px"><table class="g"><thead><tr>${w.cols.map((c,ci)=>`<th contenteditable data-c="${ci}">${esc(c)}</th>`).join('')}</tr></thead>
+     <tbody>${w.rows.map((r,ri)=>`<tr>${w.cols.map((_,ci)=>`<td contenteditable data-r="${ri}" data-c="${ci}">${esc(r[ci]??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  case 'daily':case 'weekly':case 'monthly':case 'pending':case 'routine':
+    return `<div class="bar"><button class="sm" data-act="additem">${_('addItem')}</button><button class="sm" data-act="sortpri">${_('sortPri')}</button><button class="sm" data-act="sortdue">${_('sortDue')}</button></div>
+     <div>${w.items.length?w.items.map(i=>todoRow(w,i)).join(''):`<p class="empty">${esc(_('emptyTodo'))}</p>`}</div>`;
+  case 'ref':
+    return `<div class="bar"><input class="in" data-rn placeholder="${_('name')}"><input class="in" data-rp placeholder="${_('pathPh')}" style="flex:2"><button class="sm" data-act="addref">${_('add')}</button></div>
+     <div class="drop" data-drop>${_('drop')}</div><div>${w.items.length?w.items.map(r=>`<div class="rf" data-r="${r.id}"><span class="kd${kindOf(r)===_('folder')?' fd':''}">${kindOf(r)===_('folder')?'📁':'📄'} ${esc(kindOf(r))}</span><div data-act="${r.path?'openref':''}" style="cursor:pointer" title="${_('open')}"><span class="nm">${esc(r.name||_('noName'))}</span>${r.path?`<code>${esc(r.path)}</code>`:`<input class="in pathin" data-rpath placeholder="${_('pathIn')}">`}</div><button class="sm" data-act="revealref" title="${_('revealT')}">${_('reveal')}</button><button class="sm" data-act="openref">${_('open')}</button><button class="ib" data-act="copyref" title="${_('copyPath')}">⧉</button><button class="ib" data-act="delref" title="${_('del')}">×</button></div>`).join(''):`<p class="empty">${_('emptyRef')}</p>`}
+     ${NATIVE?'':`<p class="empty">${esc(_('webNote'))}</p>`}</div>`;
+  case 'map':
+    return `<div class="map" data-map>${MAPCOLS.map(([g,f])=>`<div class="col"><h5>${_(g)}</h5>${S.wins.filter(f).map(x=>`<button class="nd" data-open="${x.id}" data-node="${x.id}" style="--c:${esc(x.color)}">${esc(x.title)}<small>${tl(x.type)}${x.type==='record'?_('nNotes',kids(x).length):''}${isTodo(x.type)?_('nItems',x.items.length):''}</small></button>`).join('')}</div>`).join('')}<svg data-edges></svg></div>`;
+  case 'done':
+    return `<div class="bar"><input class="in" data-q placeholder="${_('searchDone')}" value="${esc(doneQ)}"><span class="rem">${_('count',S.done.length)}</span></div><div data-donelist>${doneTable()}</div>`;
+  }
+  return '';
+}
+let doneQ='',recQ='';
+const MAPCOLS=[['g_todo',x=>isTodo(x.type)],['t_record',x=>x.type==='record'],['g_note',x=>NOTE_T.includes(x.type)],['g_tool',x=>x.type==='ref'||x.type==='done']];
+const NOTE_T=['idea','grid','note'];
+const kids=w=>w.type==='record'?S.wins.filter(x=>NOTE_T.includes(x.type)):[];
+function preview(x){
+  if(x.type==='grid'){const r=x.rows.find(r=>r.some(c=>String(c).trim()));return `${_('gridSize',x.rows.length,x.cols.length)}${r?' · '+r.filter(Boolean).join(', '):''}`}
+  return (x.text||'').split('\n').map(s=>s.trim()).find(Boolean)||_('empty');
+}
+function recordList(){
+  const q=recQ.trim().toLowerCase();
+  const ws=S.wins.filter(x=>NOTE_T.includes(x.type)&&(!q||(x.title+' '+preview(x)).toLowerCase().includes(q)));
+  if(!ws.length)return `<p class="empty">${q?_('noResults'):_('emptyRec')}</p>`;
+  return NOTE_T.map(t=>{const g=ws.filter(x=>x.type===t);if(!g.length)return '';
+    return `<h6>${tl(t)} <span>${g.length}</span></h6>`+g.map(x=>`<button class="rc" data-open="${x.id}" style="--c:${esc(x.color)}"><i class="dot"></i><span><b>${esc(x.title)}</b><small>${esc(preview(x))}</small></span>${x.open?`<em class="op">${_('openTag')}</em>`:''}</button>`).join('')}).join('');
+}
+let rqT;function refreshHubs(skip){clearTimeout(rqT);rqT=setTimeout(()=>refreshAll(x=>(x.type==='record'||x.type==='map')&&x.id!==skip),500)}
+function doneTable(){
+  const q=doneQ.trim().toLowerCase();
+  const rows=S.done.filter(d=>!q||(d.title+' '+d.detail+' '+d.from).toLowerCase().includes(q)).sort((a,b)=>b.doneAt-a.doneAt);
+  if(!rows.length)return `<p class="empty">${q?_('noResults'):_('emptyDone')}</p>`;
+  return `<table class="dn"><thead><tr><th>${_('colTask')}</th><th>${_('colFrom')}</th><th>${_('due')}</th><th>${_('colDone')}</th><th></th></tr></thead><tbody>${rows.map(d=>`<tr><td><b>${esc(d.title)}</b>${d.detail?`<br><span style="color:var(--mut)">${esc(d.detail)}</span>`:''}</td><td>${esc(d.from)}</td><td>${d.due?fmtDT(new Date(d.due).getTime()):'—'}</td><td>${fmtDT(d.doneAt)}</td><td style="white-space:nowrap"><button class="sm" data-restore="${d.id}">${_('restore')}</button> <button class="ib" data-deldone="${d.id}">×</button></td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- 데스크 ---------- */
+let ro;
+function renderWin(w){
+  const b=badgeCount(w);
+  return `<section class="win${w.min?' min':''}${S.focus===w.id?' fo':''}" data-w="${w.id}" style="left:${w.x}px;top:${w.y}px;width:${w.w}px;height:${w.h}px;z-index:${w.z};--c:${esc(w.color)}">
+   <header class="hd" data-drag><input class="ttl" value="${esc(w.title)}" aria-label="${_('winName')}"><span class="tp">${tl(w.type)}</span>${b?`<em class="bang">${b}</em>`:''}
+    <button class="ib" data-act="menu" title="${_('menuT')}">⋯</button><button class="ib" data-act="min" title="${_('fold')}">${w.min?'▢':'–'}</button><button class="ib" data-act="close" title="${_('close')}">×</button></header>
+   <div class="bd">${body(w)}</div></section>`;
+}
+function renderDesk(){
+  if(ro)ro.disconnect();
+  const ws=S.wins.filter(w=>w.open);
+  $('#desk').innerHTML=ws.length?ws.map(renderWin).join(''):`<p class="empty" style="padding:30px">${esc(_('noWin'))}</p>`;
+  ro=new ResizeObserver(es=>{for(const e of es){const el=e.target,w=W(el.dataset.w);if(!w||w.min||mobile())continue;const nw=Math.round(el.offsetWidth),nh=Math.round(el.offsetHeight);if(nw!==w.w||nh!==w.h){w.w=nw;w.h=nh;save()}if(w.type==='map')drawEdges(el)}});
+  document.querySelectorAll('.win').forEach(el=>ro.observe(el));
+  document.querySelectorAll('.win').forEach(el=>{if(W(el.dataset.w).type==='map')drawEdges(el)});
+}
+function drawEdges(el){
+  const m=el.querySelector('[data-map]');if(!m)return;
+  const svg=m.querySelector('[data-edges]'),mb=m.getBoundingClientRect();
+  let out='';
+  for(const w of S.wins){if(w.type!=='record')continue;const a=m.querySelector(`[data-node="${w.id}"]`);if(!a)continue;
+    for(const id of kids(w).map(x=>x.id)){const b=m.querySelector(`[data-node="${id}"]`);if(!b)continue;
+      const r1=a.getBoundingClientRect(),r2=b.getBoundingClientRect();
+      const x1=r1.right-mb.left,y1=r1.top+r1.height/2-mb.top,x2=r2.left-mb.left,y2=r2.top+r2.height/2-mb.top;
+      out+=`<path d="M${x1},${y1} C${(x1+x2)/2},${y1} ${(x1+x2)/2},${y2} ${x2},${y2}" fill="none" stroke="${esc(w.color)}" stroke-width="2" stroke-dasharray="5 4" opacity=".7"/>`}}
+  svg.innerHTML=out;
+  m.querySelectorAll('.nd').forEach(n=>n.style.zIndex=1);
+}
+function render(){renderSide();renderDesk();save()}
+function rerenderWin(w){const el=document.querySelector(`.win[data-w="${w.id}"]`);if(!el)return render();
+  const tmp=document.createElement('div');tmp.innerHTML=renderWin(w);const n=tmp.firstElementChild;el.replaceWith(n);ro&&ro.observe(n);if(w.type==='map')drawEdges(n);renderSide();save()}
+function refreshAll(type){S.wins.filter(w=>w.open&&(!type||type(w))).forEach(rerenderWin)}
+function openWin(id){const w=W(id);if(!w)return;w.open=true;w.min=false;w.z=++S.z;S.focus=id;render();
+  const el=document.querySelector(`.win[data-w="${id}"]`);el&&el.scrollIntoView({block:'nearest',inline:'nearest'})}
+function newWin(type){
+  if(type==='map'||type==='done'){const ex=S.wins.find(w=>w.type===type);if(ex)return openWin(ex.id)}
+  const n=S.wins.filter(w=>w.open).length,desk=$('#desk');
+  const w=mk(type,{x:Math.min(40+n*28,Math.max(20,desk.clientWidth-380)),y:Math.min(30+n*28,Math.max(20,desk.clientHeight-340))});
+  S.wins.push(w);S.focus=w.id;S.sample=false;render();
+  const t=document.querySelector(`.win[data-w="${w.id}"] .ttl`);t&&t.select();
+}
+
+/* ---------- 창 정렬 ---------- */
+function arrange(mode){
+  let ws=S.wins.filter(w=>w.open);if(!ws.length)return;
+  if(mode==='fold'||mode==='unfold'){ws.forEach(w=>w.min=mode==='fold');return render()}
+  const desk=$('#desk'),G=14,DW=Math.max(desk.clientWidth,400);
+  if(mode==='cascade'){ws.sort((a,b)=>a.z-b.z).forEach((w,i)=>{w.x=G+i*32;w.y=G+i*32;w.min=false;w.z=++S.z});return render()}
+  if(mode==='type'){const ord=Object.keys(TYPES);ws.sort((a,b)=>ord.indexOf(a.type)-ord.indexOf(b.type))}
+  else ws.sort((a,b)=>(a.y-b.y)||(a.x-b.x));
+  const cols=Math.max(1,Math.floor((DW-G)/(340+G))),cw=Math.floor((DW-G*(cols+1))/cols),hs=Array(cols).fill(G);
+  ws.forEach(w=>{const c=hs.indexOf(Math.min(...hs));w.x=G+c*(cw+G);w.y=hs[c];w.w=cw;w.h=Math.min(Math.max(w.h,180),460);hs[c]+=(w.min?44:w.h)+G});
+  render();
+}
+
+/* ---------- 팝업·대화상자 ---------- */
+function closePop(){document.querySelectorAll('.pop').forEach(p=>p.remove())}
+function pop(anchor,html){closePop();const p=document.createElement('div');p.className='pop';p.innerHTML=html;document.body.appendChild(p);
+  const r=anchor.getBoundingClientRect();p.style.top=Math.min(r.bottom+4,innerHeight-p.offsetHeight-8)+'px';p.style.left=Math.max(8,Math.min(r.left,innerWidth-p.offsetWidth-8))+'px';return p}
+function dialog(html){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="dlg" role="dialog">${html}</div>`;document.body.appendChild(o);
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))o.remove()});return o}
+function confirmBox(msg,yes){const o=dialog(`<h3>${esc(msg)}</h3><p>${_('cantUndo')}</p><div class="row"><button class="tb" data-x>${_('cancel')}</button><button class="tb pri" data-yes>${_('del')}</button></div>`);
+  o.querySelector('[data-yes]').onclick=()=>{o.remove();yes()}}
+async function copy(text,btn){try{await navigator.clipboard.writeText(text);if(btn){const t=btn.textContent;btn.textContent=_('copied');setTimeout(()=>btn.textContent=t,1200)}}catch(e){if(btn)btn.textContent=_('copyFail')}}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(!t.closest('.pop')&&!t.closest('[data-act=menu],[data-act=newmenu],[data-act=arrange]'))closePop();
+  const op=t.closest('[data-open]');if(op){openWin(op.dataset.open);return}
+  const winEl=t.closest('.win'),w=winEl&&W(winEl.dataset.w);
+  if(w&&S.focus!==w.id&&!mobile()){S.focus=w.id;w.z=++S.z;winEl.style.zIndex=w.z;renderSide();save()}
+  const ul=t.closest('[data-unlink]');if(ul){w.links=w.links.filter(x=>x!==ul.dataset.unlink);rerenderWin(w);refreshAll(x=>x.type==='map');return}
+  const rs=t.closest('[data-restore]');if(rs){const d=S.done.find(x=>x.id===rs.dataset.restore);S.done=S.done.filter(x=>x!==d);
+    const tw=W(d.fromId)||S.wins.find(x=>isTodo(x.type));if(tw){const {doneAt,from,fromId,...item}=d;tw.items.push(item)}render();return}
+  const dd=t.closest('[data-deldone]');if(dd){confirmBox(_('delDone'),()=>{S.done=S.done.filter(x=>x.id!==dd.dataset.deldone);render()});return}
+  const nk=t.closest('[data-newk]');if(nk){newWin(nk.dataset.newk);return}
+  const ab=t.closest('[data-act]');if(!ab)return;
+  const act=ab.dataset.act,row=t.closest('.td'),item=row&&w&&w.items.find(i=>i.id===row.dataset.i);
+  switch(act){
+  case 'newmenu':{const p=pop(ab,GROUPS.map(g=>`<div style="font-size:11px;color:var(--mut);padding:6px 10px 2px">${_('g_'+g)}</div>`+Object.entries(TYPES).filter(([,v])=>v.g===g).map(([k,v])=>`<button class="mi" data-new="${k}" style="--c:${DEF[k]}"><i class="dot"></i>${tl(k)}</button>`).join('')).join(''));
+    p.onclick=ev=>{const b=ev.target.closest('[data-new]');if(b){closePop();newWin(b.dataset.new)}};break}
+  case 'arrange':{const p=pop(ab,`<button class="mi" data-ar="tile">${_('arTile')}</button><button class="mi" data-ar="cascade">${_('arCascade')}</button><button class="mi" data-ar="type">${_('arType')}</button><hr style="border:0;border-top:1px solid var(--line);margin:4px"><button class="mi" data-ar="fold">${_('arFold')}</button><button class="mi" data-ar="unfold">${_('arUnfold')}</button>`);
+    p.onclick=ev=>{const b=ev.target.closest('[data-ar]');if(b){closePop();arrange(b.dataset.ar)}};break}
+  case 'sync':syncDialog();break;
+  case 'pin':{const on=!ab.classList.contains('on');window.__TAURI__.window.getCurrentWindow().setAlwaysOnTop(on).then(()=>{ab.classList.toggle('on',on);S.pin=on;save()}).catch(()=>{});break}
+  case 'openmap':newWin('map');break;
+  case 'opendone':newWin('done');break;
+  case 'data':{const o=dialog(`<h3>${_('dataT')}</h3><p>${_('dataP')}</p><textarea data-json>${esc(JSON.stringify(S))}</textarea><div class="row"><button class="tb" data-x>${_('close')}</button><button class="tb" data-imp>${_('imp')}</button><button class="tb pri" data-cp>${_('copy')}</button></div>`);
+    o.querySelector('[data-cp]').onclick=ev=>copy(o.querySelector('[data-json]').value,ev.target);
+    o.querySelector('[data-imp]').onclick=ev=>{try{const j=JSON.parse(o.querySelector('[data-json]').value);if(!Array.isArray(j.wins))throw 0;S=j;S.done=S.done||[];o.remove();render()}catch(err){ev.target.textContent=_('badFmt')}};break}
+  case 'menu':{const p=pop(ab,`<div class="sw">${COLORS.map(c=>`<button data-color="${c}" class="${c===w.color?'on':''}" style="--c:${c}" aria-label="${_('color')} ${c}"></button>`).join('')}</div><button class="mi" data-del>${_('delWinBtn')}</button>`);
+    p.onclick=ev=>{const c=ev.target.closest('[data-color]');if(c){w.color=c.dataset.color;closePop();rerenderWin(w);refreshAll(x=>x.type==='map'||x.type==='record')}
+      if(ev.target.closest('[data-del]')){closePop();confirmBox(_('delWin',w.title),()=>{S.wins=S.wins.filter(x=>x!==w);S.wins.forEach(x=>{if(x.links)x.links=x.links.filter(l=>l!==w.id)});render()})}};break}
+  case 'min':w.min=!w.min;rerenderWin(w);break;
+  case 'close':w.open=false;if(S.focus===w.id)S.focus=(S.wins.find(x=>x.open)||{}).id||null;render();break;
+  case 'additem':{const n={id:uid(),pri:w.items.length+1,title:'',detail:'',due:''};if(w.type==='routine')n.rep='daily';w.items.push(n);rerenderWin(w);
+    const el=document.querySelector(`.td[data-i="${n.id}"] .tt`);el&&el.focus();break}
+  case 'sortpri':w.items.sort((a,b)=>(+a.pri||999)-(+b.pri||999));rerenderWin(w);break;
+  case 'sortdue':w.items.sort((a,b)=>(a.due?new Date(a.due):Infinity)-(b.due?new Date(b.due):Infinity));rerenderWin(w);break;
+  case 'detail':row.classList.toggle('open');if(row.classList.contains('open'))row.querySelector('.dt textarea').focus();break;
+  case 'delit':confirmBox(_('delTask',item.title||_('untitled')),()=>{w.items=w.items.filter(i=>i!==item);rerenderWin(w);refreshAll(x=>x.type==='map')});break;
+  case 'addrow':w.rows.push(w.cols.map(()=>''));rerenderWin(w);break;
+  case 'addcol':w.cols.push(_('newCol'));w.rows.forEach(r=>r.push(''));rerenderWin(w);break;
+  case 'delrow':if(w.rows.length>1){w.rows.pop();rerenderWin(w)}break;
+  case 'delcol':if(w.cols.length>1){w.cols.pop();w.rows.forEach(r=>r.pop());rerenderWin(w)}break;
+  case 'addref':{const n=winEl.querySelector('[data-rn]').value.trim(),p=winEl.querySelector('[data-rp]').value.trim();if(!p)return winEl.querySelector('[data-rp]').focus();
+    w.items.push({id:uid(),name:n||p.replace(/\/$/,'').split('/').pop(),path:p});rerenderWin(w);break}
+  case 'copyref':{const r=w.items.find(x=>x.id===t.closest('.rf').dataset.r);copy(r.path,null).then(()=>toast(_('pathCopied')));break}
+  case 'openref':case 'revealref':{const r=w.items.find(x=>x.id===t.closest('.rf').dataset.r);
+    nativeOpen(r.path,act==='revealref').then(ok=>{if(!ok)copy(r.path,null).then(()=>toast(_('webCopied')))});break}
+  case 'delref':{const id=t.closest('.rf').dataset.r;w.items=w.items.filter(x=>x.id!==id);rerenderWin(w);break}
+  }
+});
+document.addEventListener('input',e=>{
+  const t=e.target,winEl=t.closest('.win');if(!winEl)return;const w=W(winEl.dataset.w);
+  if(t.classList.contains('ttl')){w.title=t.value;renderSide();save();refreshHubs(w.id);return}
+  if(t.dataset.f==='text'){w.text=t.value;save();if(NOTE_T.includes(w.type))refreshHubs();return}
+  if(t.dataset.rq!==undefined){recQ=t.value;winEl.querySelector('[data-rlist]').innerHTML=recordList();return}
+  if(t.dataset.q!==undefined){doneQ=t.value;winEl.querySelector('[data-donelist]').innerHTML=doneTable();return}
+  if(w.type==='grid'){if(t.dataset.r!==undefined)w.rows[+t.dataset.r][+t.dataset.c]=t.textContent;else if(t.tagName==='TH')w.cols[+t.dataset.c]=t.textContent;save();return}
+  const row=t.closest('.td');if(row&&t.dataset.k){const it=w.items.find(i=>i.id===row.dataset.i);it[t.dataset.k]=t.dataset.k==='pri'?t.value:t.value;
+    if(t.dataset.k==='due')paintAlert(row,it);if(t.dataset.k==='due'||t.dataset.k==='title')renderSide();save()}
+});
+document.addEventListener('change',e=>{
+  const t=e.target,winEl=t.closest('.win');if(!winEl)return;const w=W(winEl.dataset.w);
+  if(t.dataset.doneit&&w.type==='routine'){const it=w.items.find(i=>i.id===t.dataset.doneit);
+    if(it.rep){S.done.push({...it,id:uid(),doneAt:Date.now(),from:w.title,fromId:w.id});it.due=nextDue(it.due,it.rep);
+      const row=t.closest('.td');row.style.transition='opacity .25s';row.style.opacity=.3;setTimeout(()=>{rerenderWin(w);refreshAll(x=>x.type==='done')},250);return}}
+  if(t.dataset.doneit){const it=w.items.find(i=>i.id===t.dataset.doneit);w.items=w.items.filter(i=>i!==it);
+    S.done.push({...it,doneAt:Date.now(),from:w.title,fromId:w.id});
+    const row=t.closest('.td');row.style.transition='opacity .25s';row.style.opacity=.3;setTimeout(()=>{rerenderWin(w);refreshAll(x=>x.type==='done'||x.type==='map')},250);return}
+  if(t.dataset.move!==undefined&&t.value){const it=w.items.find(i=>i.id===t.dataset.move),to=W(t.value);w.items=w.items.filter(i=>i!==it);if(to.type!=='routine')delete it.rep;to.items.push(it);
+    rerenderWin(w);if(to.open)rerenderWin(to);refreshAll(x=>x.type==='map');return}
+  if(t.dataset.rpath!==undefined&&t.value.trim()){const r=w.items.find(x=>x.id===t.closest('.rf').dataset.r);r.path=t.value.trim().replace(/^['"]|['"]$/g,'');rerenderWin(w);return}
+  if(t.dataset.link!==undefined&&t.value){w.links.push(t.value);rerenderWin(w);refreshAll(x=>x.type==='map');return}
+});
+function paintAlert(row,it){const a=alertOf(it.due);
+  row.querySelector('[data-alert]').innerHTML=a&&a.lv?`<em class="bang l${a.lv}" title="${a.left}">!</em>`:'';
+  const r=row.querySelector('[data-rem]');r.textContent=a?a.left:_('noDue');r.classList.toggle('hot',!!(a&&a.lv>=3))}
+/* 드래그 */
+let drag=null;
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-drag]');if(!h||mobile()||e.target.closest('input,button'))return;
+  const el=h.closest('.win'),w=W(el.dataset.w);w.z=++S.z;el.style.zIndex=w.z;S.focus=w.id;
+  drag={el,w,dx:e.clientX-w.x,dy:e.clientY-w.y};h.setPointerCapture(e.pointerId);h.style.cursor='grabbing'});
+document.addEventListener('pointermove',e=>{if(!drag)return;drag.w.x=Math.max(0,Math.round(e.clientX-drag.dx));drag.w.y=Math.max(0,Math.round(e.clientY-drag.dy));
+  drag.el.style.left=drag.w.x+'px';drag.el.style.top=drag.w.y+'px'});
+document.addEventListener('pointerup',()=>{if(!drag)return;drag.el.querySelector('.hd').style.cursor='';drag=null;renderSide();save()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePop();document.querySelectorAll('.ov').forEach(o=>o.remove())}
+  if(e.key==='Enter'&&e.target.classList.contains('tt')){e.preventDefault();const w=W(e.target.closest('.win').dataset.w);document.querySelector(`.win[data-w="${w.id}"] [data-act=additem]`).click()}});
+/* 알림 갱신 (30초마다) */
+setInterval(()=>{document.querySelectorAll('.win .td').forEach(row=>{const w=W(row.closest('.win').dataset.w);const it=w&&w.items.find(i=>i.id===row.dataset.i);if(it)paintAlert(row,it)});
+  document.querySelectorAll('.win').forEach(el=>{const w=W(el.dataset.w);if(!w||!isTodo(w.type))return;const b=badgeCount(w),hd=el.querySelector('.hd');let em=hd.querySelector('.bang');
+    if(b&&!em){em=document.createElement('em');em.className='bang';hd.querySelector('.tp').after(em)}if(em){if(b)em.textContent=b;else em.remove()}});renderSide()},30000);
+/* 파일·폴더 끌어놓기 */
+const refAt=el=>{const wEl=el&&el.closest&&el.closest('.win');const w=wEl&&W(wEl.dataset.w);return w&&w.type==='ref'?w:null};
+document.addEventListener('dragover',e=>{e.preventDefault();const w=refAt(e.target);document.querySelectorAll('.win.over').forEach(x=>x.classList.remove('over'));if(w){e.dataTransfer.dropEffect='copy';e.target.closest('.win').classList.add('over')}else e.dataTransfer.dropEffect='none'});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.querySelectorAll('.win.over').forEach(x=>x.classList.remove('over'))});
+document.addEventListener('drop',e=>{e.preventDefault();document.querySelectorAll('.win.over').forEach(x=>x.classList.remove('over'));
+  if(NATIVE)return; /* Mac 앱에서는 아래 네이티브 이벤트가 전체 경로와 함께 처리 */
+  const w=refAt(e.target);if(!w)return;
+  const its=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  const add=its.length?its.map(en=>({name:en.name,kind:en.isDirectory?'folder':'file'})):[...e.dataTransfer.files].map(f=>({name:f.name,kind:'file'}));
+  add.forEach(a=>w.items.push({id:uid(),name:a.name,kind:a.kind,path:''}));
+  if(add.length){rerenderWin(w);toast(_('dropped'));
+    const el=document.querySelector(`.win[data-w="${w.id}"] [data-rpath]`);el&&el.focus()}});
+if(window.__TAURI__&&window.__TAURI__.event){window.__TAURI__.event.listen('tauri://drag-drop',ev=>{
+  const {paths=[],position={}}=ev.payload||{};const dpr=window.devicePixelRatio||1;
+  const w=refAt(document.elementFromPoint((position.x||0)/dpr,(position.y||0)/dpr));if(!w||!paths.length)return;
+  paths.forEach(p=>{const n=p.replace(/\/$/,'').split('/').pop();w.items.push({id:uid(),name:n,path:p,kind:/\.[A-Za-z0-9]{1,6}$/.test(n)?'file':'folder'})});rerenderWin(w)})}
+addEventListener('resize',()=>document.querySelectorAll('.win').forEach(el=>{if(W(el.dataset.w)?.type==='map')drawEdges(el)}));
+
+function renameDefaults(){S.wins.forEach(w=>{if(Object.keys(L).some(k=>L[k]['t_'+w.type]===w.title))w.title=L[S.lang]['t_'+w.type]})}
+function applyLang(){LANG=L[S.lang]?S.lang:'ko';document.documentElement.lang=LANG;$('#lang').value=LANG;
+  document.querySelectorAll('.top [data-i]').forEach(b=>b.textContent=_(b.dataset.i));if($('#sync'))setSync(syncState)}
+$('#lang').addEventListener('change',e=>{const old=LANG;S.lang=e.target.value;
+  /* 기본 이름 그대로인 창은 새 언어로 이름 변경 */
+  renameDefaults();applyLang();render()});
+load();
+if(!S.lang){const n=(navigator.language||'ko').slice(0,2);S.lang=S.sample&&n!=='ko'&&L[n]?n:'ko';renameDefaults()}
+applyLang();
+setSync(AUTH?'on':'off');
+if(NATIVE&&window.__TAURI__.window){const pb=$('#pin');pb.hidden=false;pb.title=_('pin');if(S.pin)window.__TAURI__.window.getCurrentWindow().setAlwaysOnTop(true).then(()=>pb.classList.add('on')).catch(()=>{})}
+if(canSync()&&AUTH)startSync();
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&canSync())navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+if(!S.focus||!W(S.focus))S.focus=(S.wins.find(w=>w.open)||{}).id||null;
+render();
+}
+</script>
+</body>
+</html>

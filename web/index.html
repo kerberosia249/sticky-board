@@ -66,8 +66,9 @@ button{cursor:pointer}
 .win{position:absolute;display:flex;flex-direction:column;background:var(--pan);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.12);overflow:hidden;resize:both;min-width:240px;min-height:44px}
 .win.min{height:auto!important;resize:none}.win.min .bd{display:none}
 .hd{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 10px;background:var(--c);color:#fff;cursor:grab;touch-action:none;flex:none}
-.hd .ttl{flex:1;border:0;background:transparent;color:#fff;font-weight:600;font-size:14px;padding:3px 4px;border-radius:4px}
-.hd .ttl:focus{background:rgba(255,255,255,.2);outline:none}
+.hd .ttl{flex:1;border:0;background:transparent;color:#fff;font-weight:600;font-size:14px;padding:3px 4px;border-radius:4px;cursor:inherit;text-overflow:ellipsis}
+.hd .ttl[readonly]{user-select:none;-webkit-user-select:none}.hd .ttl:not([readonly]){cursor:text}
+.hd .ttl:not([readonly]){background:rgba(255,255,255,.22);outline:none}
 .hd .tp{font-size:11px;opacity:.8;white-space:nowrap}
 .ib{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:inherit;font-size:15px;line-height:1;flex:none}
 .ib:hover{background:rgba(127,127,127,.2)}
@@ -148,7 +149,7 @@ table.dn th{color:var(--mut);font-weight:600;position:sticky;top:0;background:va
 .dlg h3{margin:0 0 8px;font-size:17px}.dlg p{margin:0 0 12px;color:var(--mut)}
 .dlg textarea{width:100%;height:220px;border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,Menlo,monospace;background:var(--bg)}
 .dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
-@media(max-width:700px){
+@media(max-width:560px){
   .top{overflow-x:auto}.top .tb{flex:none}.top .tb:not(.pri){padding:0 8px;font-size:13px}.brand{font-size:0}.brand i{font-size:0}
   .app{flex-direction:column}.top [data-act=arrange]{display:none}
   .side{width:auto;display:flex;gap:4px;overflow-x:auto;padding:6px;border-right:0;border-bottom:1px solid var(--line);flex:none}
@@ -188,7 +189,7 @@ ko:{t_daily:'데일리 할 일',t_weekly:'주간 할 일',t_monthly:'월간 할 
  cantUndo:'되돌릴 수 없어요.',cancel:'취소',copied:'복사됨',copyFail:'복사 실패',dataT:'데이터 백업·옮기기',dataP:'이 브라우저에만 저장돼요. 아래 내용을 복사해 두면 백업이 되고, 다른 기기에 붙여넣어 가져올 수 있어요.',
  imp:'붙여넣은 내용 가져오기',copy:'복사',badFmt:'형식이 맞지 않아요',delWin:n=>`"${n}" 창을 삭제할까요?`,delWinBtn:'창 삭제',delTask:n=>`"${n}" 할 일을 삭제할까요?`,untitled:'제목 없음',delDone:'완료 기록을 삭제할까요?',color:'색',
  cantOpen:'열 수 없어요: 경로를 확인하세요',pathCopied:'경로를 복사했어요',webCopied:'웹 버전이라 경로를 복사했어요. Finder에서 ⌘⇧G로 붙여넣으면 바로 이동합니다.',
- sync:'동기화',syncOn:'동기화됨',syncOff:'로그인 필요',syncErr:'오프라인',syncBusy:'동기화 중…',email:'이메일',password:'비밀번호',login:'로그인',signup:'가입',logout:'로그아웃',syncNow:'지금 동기화',lastSync:'마지막 동기화',syncT:'기기 간 동기화',syncP:'Mac과 핸드폰에서 같은 계정으로 로그인하면 메모가 자동으로 맞춰집니다.',signedUp:'가입했어요. 확인 메일이 오면 링크를 누른 뒤 로그인하세요.',pin:'항상 위에 표시',
+ renameHint:'더블클릭해서 이름 바꾸기',sync:'동기화',syncOn:'동기화됨',syncOff:'로그인 필요',syncErr:'오프라인',syncBusy:'동기화 중…',email:'이메일',password:'비밀번호',login:'로그인',signup:'가입',logout:'로그아웃',syncNow:'지금 동기화',lastSync:'마지막 동기화',syncT:'기기 간 동기화',syncP:'Mac과 핸드폰에서 같은 계정으로 로그인하면 메모가 자동으로 맞춰집니다.',signedUp:'가입했어요. 확인 메일이 오면 링크를 누른 뒤 로그인하세요.',pin:'항상 위에 표시',
  dropped:'이름과 종류를 저장했어요. 웹 버전은 보안상 경로를 못 읽어서, Finder에서 ⌥⌘C로 경로를 복사해 붙여넣어 주세요.'},
 en:{t_daily:'Daily To-Do',t_weekly:'Weekly To-Do',t_monthly:'Monthly To-Do',t_pending:'Long-term · Pending',t_routine:'Routines · Events',t_note:'Note',t_grid:'Table',t_idea:'Ideas',t_record:'Key Records',t_ref:'References',t_map:'Structure Map',t_done:'Done Archive',
  g_todo:'To-Do',g_note:'Notes',g_tool:'Tools',newWin:'+ New window',arrange:'Arrange',data:'Data',
@@ -208,7 +209,7 @@ en:{t_daily:'Daily To-Do',t_weekly:'Weekly To-Do',t_monthly:'Monthly To-Do',t_pe
  cantUndo:"This can't be undone.",cancel:'Cancel',copied:'Copied',copyFail:'Copy failed',dataT:'Backup & transfer',dataP:'Your data is saved only in this browser. Copy the text below as a backup, or paste it on another device to import it.',
  imp:'Import pasted data',copy:'Copy',badFmt:'Invalid format',delWin:n=>`Delete the window "${n}"?`,delWinBtn:'Delete window',delTask:n=>`Delete the task "${n}"?`,untitled:'Untitled',delDone:'Delete this record?',color:'Color',
  cantOpen:"Can't open it. Check the path.",pathCopied:'Path copied',webCopied:'Path copied (web version). In Finder, press ⌘⇧G and paste it to go there.',
- sync:'Sync',syncOn:'Synced',syncOff:'Sign in',syncErr:'Offline',syncBusy:'Syncing…',email:'Email',password:'Password',login:'Sign in',signup:'Sign up',logout:'Sign out',syncNow:'Sync now',lastSync:'Last synced',syncT:'Sync across devices',syncP:'Sign in with the same account on your Mac and phone and your notes stay in step.',signedUp:'Signed up. If a confirmation email arrives, click its link, then sign in.',pin:'Keep on top',
+ renameHint:'Double-click to rename',sync:'Sync',syncOn:'Synced',syncOff:'Sign in',syncErr:'Offline',syncBusy:'Syncing…',email:'Email',password:'Password',login:'Sign in',signup:'Sign up',logout:'Sign out',syncNow:'Sync now',lastSync:'Last synced',syncT:'Sync across devices',syncP:'Sign in with the same account on your Mac and phone and your notes stay in step.',signedUp:'Signed up. If a confirmation email arrives, click its link, then sign in.',pin:'Keep on top',
  dropped:"Name and type saved. The web version can't read file paths, so copy the path in Finder with ⌥⌘C and paste it."},
 es:{t_daily:'Tareas diarias',t_weekly:'Tareas semanales',t_monthly:'Tareas mensuales',t_pending:'Largo plazo · Pendiente',t_routine:'Rutinas · Eventos',t_note:'Nota',t_grid:'Tabla',t_idea:'Ideas',t_record:'Registros clave',t_ref:'Referencias',t_map:'Mapa',t_done:'Archivo de completadas',
  g_todo:'Tareas',g_note:'Notas',g_tool:'Herramientas',newWin:'+ Nueva ventana',arrange:'Organizar',data:'Datos',
@@ -228,7 +229,7 @@ es:{t_daily:'Tareas diarias',t_weekly:'Tareas semanales',t_monthly:'Tareas mensu
  cantUndo:'No se puede deshacer.',cancel:'Cancelar',copied:'Copiado',copyFail:'Error al copiar',dataT:'Copia de seguridad y transferencia',dataP:'Tus datos solo se guardan en este navegador. Copia el texto como respaldo o pégalo en otro dispositivo para importarlo.',
  imp:'Importar datos pegados',copy:'Copiar',badFmt:'Formato no válido',delWin:n=>`¿Eliminar la ventana "${n}"?`,delWinBtn:'Eliminar ventana',delTask:n=>`¿Eliminar la tarea "${n}"?`,untitled:'Sin título',delDone:'¿Eliminar este registro?',color:'Color',
  cantOpen:'No se puede abrir. Revisa la ruta.',pathCopied:'Ruta copiada',webCopied:'Ruta copiada (versión web). En Finder, pulsa ⌘⇧G y pégala para ir allí.',
- sync:'Sincronizar',syncOn:'Sincronizado',syncOff:'Inicia sesión',syncErr:'Sin conexión',syncBusy:'Sincronizando…',email:'Correo',password:'Contraseña',login:'Iniciar sesión',signup:'Registrarse',logout:'Cerrar sesión',syncNow:'Sincronizar ahora',lastSync:'Última sincronización',syncT:'Sincronización entre dispositivos',syncP:'Inicia sesión con la misma cuenta en tu Mac y tu teléfono y tus notas se mantienen al día.',signedUp:'Registro hecho. Si llega un correo de confirmación, abre el enlace e inicia sesión.',pin:'Mantener encima',
+ renameHint:'Doble clic para renombrar',sync:'Sincronizar',syncOn:'Sincronizado',syncOff:'Inicia sesión',syncErr:'Sin conexión',syncBusy:'Sincronizando…',email:'Correo',password:'Contraseña',login:'Iniciar sesión',signup:'Registrarse',logout:'Cerrar sesión',syncNow:'Sincronizar ahora',lastSync:'Última sincronización',syncT:'Sincronización entre dispositivos',syncP:'Inicia sesión con la misma cuenta en tu Mac y tu teléfono y tus notas se mantienen al día.',signedUp:'Registro hecho. Si llega un correo de confirmación, abre el enlace e inicia sesión.',pin:'Mantener encima',
  dropped:'Nombre y tipo guardados. La versión web no puede leer rutas: cópiala en Finder con ⌥⌘C y pégala.'}};
 let LANG='ko';
 const _=(k,...a)=>{const v=(L[LANG]&&L[LANG][k]!==undefined)?L[LANG][k]:L.ko[k];return typeof v==='function'?v(...a):v};
@@ -250,7 +251,7 @@ async function nativeOpen(path,reveal){
     return true}catch(e){toast(_('cantOpen'));return true}
 }
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
-const mobile=()=>matchMedia('(max-width:700px)').matches;
+const mobile=()=>matchMedia('(max-width:560px)').matches;
 
 /* ---------- 날짜 ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -445,7 +446,7 @@ let ro;
 function renderWin(w){
   const b=badgeCount(w);
   return `<section class="win${w.min?' min':''}${S.focus===w.id?' fo':''}" data-w="${w.id}" style="left:${w.x}px;top:${w.y}px;width:${w.w}px;height:${w.h}px;z-index:${w.z};--c:${esc(w.color)}">
-   <header class="hd" data-drag><input class="ttl" value="${esc(w.title)}" aria-label="${_('winName')}"><span class="tp">${tl(w.type)}</span>${b?`<em class="bang">${b}</em>`:''}
+   <header class="hd" data-drag><input class="ttl" readonly value="${esc(w.title)}" aria-label="${_('winName')}" title="${_('renameHint')}"><span class="tp">${tl(w.type)}</span>${b?`<em class="bang">${b}</em>`:''}
     <button class="ib" data-act="menu" title="${_('menuT')}">⋯</button><button class="ib" data-act="min" title="${_('fold')}">${w.min?'▢':'–'}</button><button class="ib" data-act="close" title="${_('close')}">×</button></header>
    <div class="bd">${body(w)}</div></section>`;
 }
@@ -480,7 +481,7 @@ function newWin(type){
   const n=S.wins.filter(w=>w.open).length,desk=$('#desk');
   const w=mk(type,{x:Math.min(40+n*28,Math.max(20,desk.clientWidth-380)),y:Math.min(30+n*28,Math.max(20,desk.clientHeight-340))});
   S.wins.push(w);S.focus=w.id;S.sample=false;render();
-  const t=document.querySelector(`.win[data-w="${w.id}"] .ttl`);t&&t.select();
+  const t=document.querySelector(`.win[data-w="${w.id}"] .ttl`);if(t&&!mobile()){t.readOnly=false;t.focus();t.select()}
 }
 
 /* ---------- 창 정렬 ---------- */
@@ -583,13 +584,18 @@ function paintAlert(row,it){const a=alertOf(it.due);
   const r=row.querySelector('[data-rem]');r.textContent=a?a.left:_('noDue');r.classList.toggle('hot',!!(a&&a.lv>=3))}
 /* 드래그 */
 let drag=null;
-document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-drag]');if(!h||mobile()||e.target.closest('input,button'))return;
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-drag]');if(!h||mobile()||e.button>0||e.target.closest('button,.ttl:not([readonly])'))return;
   const el=h.closest('.win'),w=W(el.dataset.w);w.z=++S.z;el.style.zIndex=w.z;S.focus=w.id;
-  drag={el,w,dx:e.clientX-w.x,dy:e.clientY-w.y};h.setPointerCapture(e.pointerId);h.style.cursor='grabbing'});
-document.addEventListener('pointermove',e=>{if(!drag)return;drag.w.x=Math.max(0,Math.round(e.clientX-drag.dx));drag.w.y=Math.max(0,Math.round(e.clientY-drag.dy));
+  if(e.target.classList.contains('ttl'))e.preventDefault();
+  drag={el,w,h,id:e.pointerId,sx:e.clientX,sy:e.clientY,dx:e.clientX-w.x,dy:e.clientY-w.y,moved:false}});
+document.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.moved){if(Math.abs(e.clientX-drag.sx)+Math.abs(e.clientY-drag.sy)<4)return;drag.moved=true;try{drag.h.setPointerCapture(drag.id)}catch(x){}drag.h.style.cursor='grabbing'}drag.w.x=Math.max(0,Math.round(e.clientX-drag.dx));drag.w.y=Math.max(0,Math.round(e.clientY-drag.dy));
   drag.el.style.left=drag.w.x+'px';drag.el.style.top=drag.w.y+'px'});
-document.addEventListener('pointerup',()=>{if(!drag)return;drag.el.querySelector('.hd').style.cursor='';drag=null;renderSide();save()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePop();document.querySelectorAll('.ov').forEach(o=>o.remove())}
+document.addEventListener('pointerup',()=>{if(!drag)return;const m=drag.moved;drag.el.querySelector('.hd').style.cursor='';drag=null;if(m){renderSide();save()}});
+/* 창 이름: 더블클릭으로 수정, Enter·바깥 클릭으로 끝 */
+document.addEventListener('dblclick',e=>{const t=e.target;if(!t.classList.contains('ttl'))return;t.readOnly=false;t.focus();t.select()});
+document.addEventListener('focusout',e=>{if(e.target.classList.contains('ttl'))e.target.readOnly=true},true);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('ttl')){e.preventDefault();e.target.blur();return}
+  if(e.key==='Escape'){closePop();document.querySelectorAll('.ov').forEach(o=>o.remove())}
   if(e.key==='Enter'&&e.target.classList.contains('tt')){e.preventDefault();const w=W(e.target.closest('.win').dataset.w);document.querySelector(`.win[data-w="${w.id}"] [data-act=additem]`).click()}});
 /* 알림 갱신 (30초마다) */
 setInterval(()=>{document.querySelectorAll('.win .td').forEach(row=>{const w=W(row.closest('.win').dataset.w);const it=w&&w.items.find(i=>i.id===row.dataset.i);if(it)paintAlert(row,it)});

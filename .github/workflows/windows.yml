@@ -1,0 +1,33 @@
+name: windows-app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: windows-app
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pillow; python tools/make_icons.py
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm install
+      - run: npx tauri icon app-icon.png
+      - run: npx tauri build --bundles nsis
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-app-${{ github.run_number }}
+          name: Sticky Board for Windows (build ${{ github.run_number }})
+          make_latest: false
+          files: src-tauri/target/release/bundle/nsis/*.exe

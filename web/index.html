@@ -231,15 +231,26 @@ es:{t_daily:'Tareas diarias',t_weekly:'Tareas semanales',t_monthly:'Tareas mensu
  cantOpen:'No se puede abrir. Revisa la ruta.',pathCopied:'Ruta copiada',webCopied:'Ruta copiada (versión web). En Finder, pulsa ⌘⇧G y pégala para ir allí.',
  renameHint:'Doble clic para renombrar',sync:'Sincronizar',syncOn:'Sincronizado',syncOff:'Inicia sesión',syncErr:'Sin conexión',syncBusy:'Sincronizando…',email:'Correo',password:'Contraseña',login:'Iniciar sesión',signup:'Registrarse',logout:'Cerrar sesión',syncNow:'Sincronizar ahora',lastSync:'Última sincronización',syncT:'Sincronización entre dispositivos',syncP:'Inicia sesión con la misma cuenta en tu Mac y tu teléfono y tus notas se mantienen al día.',signedUp:'Registro hecho. Si llega un correo de confirmación, abre el enlace e inicia sesión.',pin:'Mantener encima',
  dropped:'Nombre y tipo guardados. La versión web no puede leer rutas: cópiala en Finder con ⌥⌘C y pégala.'}};
+const WIN=/Win/i.test(navigator.platform||navigator.userAgent||'');
+const LW={
+ ko:{drop:'📥 탐색기에서 파일이나 폴더를 여기로 끌어다 놓으세요',pathIn:'경로 붙여넣기: 탐색기에서 항목 선택 후 Ctrl+Shift+C',reveal:'📂 탐색기에서 보기',revealT:'탐색기에서 위치 보기',
+  webNote:'"탐색기에서 보기"와 "열기"는 데스크톱 앱에서 작동합니다. 웹 버전에서는 누르면 경로가 복사돼요.',webCopied:'웹 버전이라 경로를 복사했어요. 탐색기 주소창(Ctrl+L)에 붙여넣으면 바로 이동합니다.',
+  dropped:'이름과 종류를 저장했어요. 웹 버전은 보안상 경로를 못 읽어서, 탐색기에서 Ctrl+Shift+C로 경로를 복사해 붙여넣어 주세요.'},
+ en:{drop:'📥 Drag files or folders here from File Explorer',pathIn:'Paste path: select it in File Explorer, then press Ctrl+Shift+C',reveal:'📂 Show in Explorer',revealT:'Show in File Explorer',
+  webNote:'"Show in Explorer" and "Open" work in the desktop app. In the web version they copy the path.',webCopied:'Path copied (web version). Paste it into the File Explorer address bar (Ctrl+L) to go there.',
+  dropped:"Name and type saved. The web version can't read file paths, so copy the path in File Explorer with Ctrl+Shift+C and paste it."},
+ es:{drop:'📥 Arrastra aquí archivos o carpetas desde el Explorador',pathIn:'Pega la ruta: selecciónalo en el Explorador y pulsa Ctrl+Shift+C',reveal:'📂 Mostrar en el Explorador',revealT:'Mostrar en el Explorador de archivos',
+  webNote:'"Mostrar en el Explorador" y "Abrir" funcionan en la app de escritorio. En la versión web copian la ruta.',webCopied:'Ruta copiada (versión web). Pégala en la barra de direcciones del Explorador (Ctrl+L) para ir allí.',
+  dropped:'Nombre y tipo guardados. La versión web no puede leer rutas: cópiala en el Explorador con Ctrl+Shift+C y pégala.'}};
 let LANG='ko';
-const _=(k,...a)=>{const v=(L[LANG]&&L[LANG][k]!==undefined)?L[LANG][k]:L.ko[k];return typeof v==='function'?v(...a):v};
+const _=(k,...a)=>{const v=(WIN&&LW[LANG]&&LW[LANG][k]!==undefined)?LW[LANG][k]:(L[LANG]&&L[LANG][k]!==undefined)?L[LANG][k]:L.ko[k];return typeof v==='function'?v(...a):v};
 const tl=k=>_('t_'+k);
 const TYPES={daily:{g:'todo'},weekly:{g:'todo'},monthly:{g:'todo'},pending:{g:'todo'},routine:{g:'todo'},note:{g:'note'},grid:{g:'note'},idea:{g:'note'},record:{g:'note'},ref:{g:'tool'},map:{g:'tool'},done:{g:'tool'}};
 const GROUPS=['todo','note','tool'];
 const COLORS=['#e3120b','#e8590c','#d9a400','#2f9e44','#0c8599','#2e6f8e','#5f3dc4','#c2255c','#495057'];
 const DEF={daily:'#e3120b',weekly:'#e8590c',monthly:'#d9a400',pending:'#2e6f8e',routine:'#c2255c',note:'#495057',grid:'#2f9e44',idea:'#d9a400',record:'#5f3dc4',ref:'#0c8599',map:'#121212',done:'#495057'};
 const isTodo=t=>t in TYPES&&TYPES[t].g==='todo';
-function kindOf(r){if(r.kind==='folder')return _('folder');const n=(r.path||r.name||'').replace(/\/$/,'').split('/').pop();
+function kindOf(r){if(r.kind==='folder')return _('folder');const n=(r.path||r.name||'').replace(/[\\/]$/,'').split(/[\\/]/).pop();
   if(r.kind==='file'||/\.[A-Za-z0-9]{1,6}$/.test(n)){const m=n.match(/\.([A-Za-z0-9]{1,6})$/);return m?m[1].toUpperCase():_('file')}return _('folder')}
 const NATIVE=!!(window.__TAURI__&&window.__TAURI__.core);
 async function nativeOpen(path,reveal){
@@ -549,7 +560,7 @@ document.addEventListener('click',e=>{
   case 'delrow':if(w.rows.length>1){w.rows.pop();rerenderWin(w)}break;
   case 'delcol':if(w.cols.length>1){w.cols.pop();w.rows.forEach(r=>r.pop());rerenderWin(w)}break;
   case 'addref':{const n=winEl.querySelector('[data-rn]').value.trim(),p=winEl.querySelector('[data-rp]').value.trim();if(!p)return winEl.querySelector('[data-rp]').focus();
-    w.items.push({id:uid(),name:n||p.replace(/\/$/,'').split('/').pop(),path:p});rerenderWin(w);break}
+    w.items.push({id:uid(),name:n||p.replace(/[\\/]$/,'').split(/[\\/]/).pop(),path:p});rerenderWin(w);break}
   case 'copyref':{const r=w.items.find(x=>x.id===t.closest('.rf').dataset.r);copy(r.path,null).then(()=>toast(_('pathCopied')));break}
   case 'openref':case 'revealref':{const r=w.items.find(x=>x.id===t.closest('.rf').dataset.r);
     nativeOpen(r.path,act==='revealref').then(ok=>{if(!ok)copy(r.path,null).then(()=>toast(_('webCopied')))});break}
@@ -616,7 +627,7 @@ document.addEventListener('drop',e=>{e.preventDefault();document.querySelectorAl
 if(window.__TAURI__&&window.__TAURI__.event){window.__TAURI__.event.listen('tauri://drag-drop',ev=>{
   const {paths=[],position={}}=ev.payload||{};const dpr=window.devicePixelRatio||1;
   const w=refAt(document.elementFromPoint((position.x||0)/dpr,(position.y||0)/dpr));if(!w||!paths.length)return;
-  paths.forEach(p=>{const n=p.replace(/\/$/,'').split('/').pop();w.items.push({id:uid(),name:n,path:p,kind:/\.[A-Za-z0-9]{1,6}$/.test(n)?'file':'folder'})});rerenderWin(w)})}
+  paths.forEach(p=>{const n=p.replace(/[\\/]$/,'').split(/[\\/]/).pop();w.items.push({id:uid(),name:n,path:p,kind:/\.[A-Za-z0-9]{1,6}$/.test(n)?'file':'folder'})});rerenderWin(w)})}
 addEventListener('resize',()=>document.querySelectorAll('.win').forEach(el=>{if(W(el.dataset.w)?.type==='map')drawEdges(el)}));
 
 function renameDefaults(){S.wins.forEach(w=>{if(Object.keys(L).some(k=>L[k]['t_'+w.type]===w.title))w.title=L[S.lang]['t_'+w.type]})}

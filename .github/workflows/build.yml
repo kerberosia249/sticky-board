@@ -8,7 +8,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   mac:
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     permissions:
       contents: write
@@ -28,7 +32,7 @@ jobs:
       - run: npx tauri build --target universal-apple-darwin --bundles app,dmg
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: mac-app-${{ github.run_number }}
-          name: Sticky Board build ${{ github.run_number }}
+          tag_name: mac-app-${{ github.run_number }}-${{ matrix.os }}
+          name: Sticky Board for Mac (build ${{ github.run_number }}, ${{ matrix.os }})
           make_latest: true
           files: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg

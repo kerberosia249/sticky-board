@@ -34,6 +34,7 @@ button{cursor:pointer}
 .sync{display:inline-flex;align-items:center;gap:6px}.sync i{width:8px;height:8px;border-radius:50%;background:var(--mut)}.sync.ok i{background:#2f9e44}.sync.err i{background:var(--red)}.sync.busy i{background:#d9a400}
 #pin.on{background:var(--ink);color:var(--pan)}
 .dlg label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}.dlg input.in{width:100%;height:40px;font-size:16px}
+.snaps{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px}
 .dlg .err{color:var(--red);font-size:13px;min-height:18px;margin-top:6px}.tb.pri{background:var(--ink);color:var(--pan);border-color:var(--ink)}
 .tb:focus-visible,.ib:focus-visible{outline:2px solid #2e6f8e;outline-offset:1px}
 .app{display:flex;height:calc(100% - 48px)}
@@ -189,7 +190,7 @@ ko:{t_daily:'데일리 할 일',t_weekly:'주간 할 일',t_monthly:'월간 할 
  cantUndo:'되돌릴 수 없어요.',cancel:'취소',copied:'복사됨',copyFail:'복사 실패',dataT:'데이터 백업·옮기기',dataP:'이 브라우저에만 저장돼요. 아래 내용을 복사해 두면 백업이 되고, 다른 기기에 붙여넣어 가져올 수 있어요.',
  imp:'붙여넣은 내용 가져오기',copy:'복사',badFmt:'형식이 맞지 않아요',delWin:n=>`"${n}" 창을 삭제할까요?`,delWinBtn:'창 삭제',delTask:n=>`"${n}" 할 일을 삭제할까요?`,untitled:'제목 없음',delDone:'완료 기록을 삭제할까요?',color:'색',
  cantOpen:'열 수 없어요: 경로를 확인하세요',pathCopied:'경로를 복사했어요',webCopied:'웹 버전이라 경로를 복사했어요. Finder에서 ⌘⇧G로 붙여넣으면 바로 이동합니다.',
- renameHint:'더블클릭해서 이름 바꾸기',sync:'동기화',syncOn:'동기화됨',syncOff:'로그인 필요',syncErr:'오프라인',syncBusy:'동기화 중…',email:'이메일',password:'비밀번호',login:'로그인',signup:'가입',logout:'로그아웃',syncNow:'지금 동기화',lastSync:'마지막 동기화',syncT:'기기 간 동기화',syncP:'Mac과 핸드폰에서 같은 계정으로 로그인하면 메모가 자동으로 맞춰집니다.',signedUp:'가입했어요. 확인 메일이 오면 링크를 누른 뒤 로그인하세요.',pin:'항상 위에 표시',
+ renameHint:'더블클릭해서 이름 바꾸기',snapT:'자동 백업',snapP:'동기화로 내용이 바뀌기 전 상태가 이 기기에 자동 저장됩니다. 누르면 그 상태로 되돌리고 다른 기기에도 반영돼요.',snapEmpty:'아직 백업이 없어요.',snapFirst:'첫 동기화 전 상태',snapDone:'되돌렸어요',nWins:n=>`창 ${n}개`,sync:'동기화',syncOn:'동기화됨',syncOff:'로그인 필요',syncErr:'오프라인',syncBusy:'동기화 중…',email:'이메일',password:'비밀번호',login:'로그인',signup:'가입',logout:'로그아웃',syncNow:'지금 동기화',lastSync:'마지막 동기화',syncT:'기기 간 동기화',syncP:'Mac과 핸드폰에서 같은 계정으로 로그인하면 메모가 자동으로 맞춰집니다.',signedUp:'가입했어요. 확인 메일이 오면 링크를 누른 뒤 로그인하세요.',pin:'항상 위에 표시',
  dropped:'이름과 종류를 저장했어요. 웹 버전은 보안상 경로를 못 읽어서, Finder에서 ⌥⌘C로 경로를 복사해 붙여넣어 주세요.'},
 en:{t_daily:'Daily To-Do',t_weekly:'Weekly To-Do',t_monthly:'Monthly To-Do',t_pending:'Long-term · Pending',t_routine:'Routines · Events',t_note:'Note',t_grid:'Table',t_idea:'Ideas',t_record:'Key Records',t_ref:'References',t_map:'Structure Map',t_done:'Done Archive',
  g_todo:'To-Do',g_note:'Notes',g_tool:'Tools',newWin:'+ New window',arrange:'Arrange',data:'Data',
@@ -209,7 +210,7 @@ en:{t_daily:'Daily To-Do',t_weekly:'Weekly To-Do',t_monthly:'Monthly To-Do',t_pe
  cantUndo:"This can't be undone.",cancel:'Cancel',copied:'Copied',copyFail:'Copy failed',dataT:'Backup & transfer',dataP:'Your data is saved only in this browser. Copy the text below as a backup, or paste it on another device to import it.',
  imp:'Import pasted data',copy:'Copy',badFmt:'Invalid format',delWin:n=>`Delete the window "${n}"?`,delWinBtn:'Delete window',delTask:n=>`Delete the task "${n}"?`,untitled:'Untitled',delDone:'Delete this record?',color:'Color',
  cantOpen:"Can't open it. Check the path.",pathCopied:'Path copied',webCopied:'Path copied (web version). In Finder, press ⌘⇧G and paste it to go there.',
- renameHint:'Double-click to rename',sync:'Sync',syncOn:'Synced',syncOff:'Sign in',syncErr:'Offline',syncBusy:'Syncing…',email:'Email',password:'Password',login:'Sign in',signup:'Sign up',logout:'Sign out',syncNow:'Sync now',lastSync:'Last synced',syncT:'Sync across devices',syncP:'Sign in with the same account on your Mac and phone and your notes stay in step.',signedUp:'Signed up. If a confirmation email arrives, click its link, then sign in.',pin:'Keep on top',
+ renameHint:'Double-click to rename',snapT:'Automatic backups',snapP:'Before sync changes your board, this device saves the previous state. Tap one to restore it everywhere.',snapEmpty:'No backups yet.',snapFirst:'Before first sync',snapDone:'Restored',nWins:n=>`${n} windows`,sync:'Sync',syncOn:'Synced',syncOff:'Sign in',syncErr:'Offline',syncBusy:'Syncing…',email:'Email',password:'Password',login:'Sign in',signup:'Sign up',logout:'Sign out',syncNow:'Sync now',lastSync:'Last synced',syncT:'Sync across devices',syncP:'Sign in with the same account on your Mac and phone and your notes stay in step.',signedUp:'Signed up. If a confirmation email arrives, click its link, then sign in.',pin:'Keep on top',
  dropped:"Name and type saved. The web version can't read file paths, so copy the path in Finder with ⌥⌘C and paste it."},
 es:{t_daily:'Tareas diarias',t_weekly:'Tareas semanales',t_monthly:'Tareas mensuales',t_pending:'Largo plazo · Pendiente',t_routine:'Rutinas · Eventos',t_note:'Nota',t_grid:'Tabla',t_idea:'Ideas',t_record:'Registros clave',t_ref:'Referencias',t_map:'Mapa',t_done:'Archivo de completadas',
  g_todo:'Tareas',g_note:'Notas',g_tool:'Herramientas',newWin:'+ Nueva ventana',arrange:'Organizar',data:'Datos',
@@ -229,7 +230,7 @@ es:{t_daily:'Tareas diarias',t_weekly:'Tareas semanales',t_monthly:'Tareas mensu
  cantUndo:'No se puede deshacer.',cancel:'Cancelar',copied:'Copiado',copyFail:'Error al copiar',dataT:'Copia de seguridad y transferencia',dataP:'Tus datos solo se guardan en este navegador. Copia el texto como respaldo o pégalo en otro dispositivo para importarlo.',
  imp:'Importar datos pegados',copy:'Copiar',badFmt:'Formato no válido',delWin:n=>`¿Eliminar la ventana "${n}"?`,delWinBtn:'Eliminar ventana',delTask:n=>`¿Eliminar la tarea "${n}"?`,untitled:'Sin título',delDone:'¿Eliminar este registro?',color:'Color',
  cantOpen:'No se puede abrir. Revisa la ruta.',pathCopied:'Ruta copiada',webCopied:'Ruta copiada (versión web). En Finder, pulsa ⌘⇧G y pégala para ir allí.',
- renameHint:'Doble clic para renombrar',sync:'Sincronizar',syncOn:'Sincronizado',syncOff:'Inicia sesión',syncErr:'Sin conexión',syncBusy:'Sincronizando…',email:'Correo',password:'Contraseña',login:'Iniciar sesión',signup:'Registrarse',logout:'Cerrar sesión',syncNow:'Sincronizar ahora',lastSync:'Última sincronización',syncT:'Sincronización entre dispositivos',syncP:'Inicia sesión con la misma cuenta en tu Mac y tu teléfono y tus notas se mantienen al día.',signedUp:'Registro hecho. Si llega un correo de confirmación, abre el enlace e inicia sesión.',pin:'Mantener encima',
+ renameHint:'Doble clic para renombrar',snapT:'Copias automáticas',snapP:'Antes de que la sincronización cambie tu tablero, este dispositivo guarda el estado anterior. Toca uno para restaurarlo en todas partes.',snapEmpty:'Aún no hay copias.',snapFirst:'Antes de la primera sincronización',snapDone:'Restaurado',nWins:n=>`${n} ventanas`,sync:'Sincronizar',syncOn:'Sincronizado',syncOff:'Inicia sesión',syncErr:'Sin conexión',syncBusy:'Sincronizando…',email:'Correo',password:'Contraseña',login:'Iniciar sesión',signup:'Registrarse',logout:'Cerrar sesión',syncNow:'Sincronizar ahora',lastSync:'Última sincronización',syncT:'Sincronización entre dispositivos',syncP:'Inicia sesión con la misma cuenta en tu Mac y tu teléfono y tus notas se mantienen al día.',signedUp:'Registro hecho. Si llega un correo de confirmación, abre el enlace e inicia sesión.',pin:'Mantener encima',
  dropped:'Nombre y tipo guardados. La versión web no puede leer rutas: cópiala en Finder con ⌥⌘C y pégala.'}};
 const WIN=/Win/i.test(navigator.platform||navigator.userAgent||'');
 const LW={
@@ -326,47 +327,103 @@ function load(){
 }
 let st;
 let quiet=false;
-function save(){if(!quiet){S.rev=(S.rev||0)+1;S.editedAt=Date.now()}clearTimeout(st);st=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300);if(!quiet)schedulePush()}
+/* ---------- 변경 추적: 창·항목마다 수정 시각(u)과 삭제 기록(del) ---------- */
+const LAYOUT=new Set(['x','y','w','h','z','open','min','u']);
+let FP=null;
+const wfp=w=>{const o={};for(const k in w)if(!LAYOUT.has(k)&&k!=='items')o[k]=w[k];if(w.items)o._o=w.items.map(i=>i.id).join();return JSON.stringify(o)};
+const ifp=(i,wid)=>{const {u,...r}=i;return wid+'|'+JSON.stringify(r)};
+function fpAll(){const m={};for(const w of S.wins){m[w.id]=wfp(w);for(const i of (w.items||[]))m[i.id]=ifp(i,w.id)}for(const d of (S.done||[]))m[d.id]='done';return m}
+function stamp(){S.del=S.del||{};const m=fpAll();if(!FP){FP=m;return false}
+  const now=Date.now();let ch=false;
+  for(const w of S.wins){if(FP[w.id]!==m[w.id]){w.u=now;ch=true}for(const i of (w.items||[]))if(FP[i.id]!==m[i.id]){i.u=now;ch=true}}
+  for(const d of S.done)if(FP[d.id]!=='done'){d.u=now;ch=true}
+  for(const id in FP)if(m[id]===undefined){S.del[id]=now;ch=true}
+  FP=m;return ch}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){if(!quiet&&stamp()){S.rev=(S.rev||0)+1;schedulePush()}clearTimeout(st);st=setTimeout(persist,300)}
+
+/* ---------- 자동 백업 (기기마다 최근 15개) ---------- */
+const SNK=KEY+'.snaps';
+function snaps(){try{return JSON.parse(localStorage.getItem(SNK))||[]}catch(e){return []}}
+function snapshot(){try{const a=snaps();const d=JSON.stringify(S);if(a[0]&&a[0].d===d)return;a.unshift({t:Date.now(),d});localStorage.setItem(SNK,JSON.stringify(a.slice(0,15)))}catch(e){}}
+function restoreFrom(json){const keep={lang:S.lang,focus:S.focus,pin:S.pin,remoteAt:S.remoteAt};snapshot();const j=JSON.parse(json);
+  S={...j,...keep,sample:false};S.done=S.done||[];S.del=S.del||{};
+  /* 복원한 내용이 가장 최신이 되도록 지문을 비워 모두 새로 표시 */
+  const ids=new Set([...S.wins.flatMap(w=>[w.id,...(w.items||[]).map(i=>i.id)]),...S.done.map(d=>d.id)]);for(const id of ids)delete S.del[id];
+  FP={};for(const id of ids)FP[id]='';render()}
+
+/* ---------- 병합: 창·항목 단위로 더 최근 것을 채택 ---------- */
+const dv=d=>d.u||d.doneAt||0;
+function merge(L,R){
+  const del={...(R.del||{})};for(const k in (L.del||{}))del[k]=Math.max(del[k]||0,L.del[k]);
+  const items={},order={};let n=0;
+  for(const src of [L,R])for(const w of (src.wins||[]))for(const i of (w.items||[])){if(!(i.id in order))order[i.id]=n++;const c=items[i.id];if(!c||(i.u||0)>(c.it.u||0))items[i.id]={it:i,wid:w.id}}
+  const done={};for(const src of [L,R])for(const d of (src.done||[])){const c=done[d.id];if(!c||dv(d)>dv(c))done[d.id]=d}
+  for(const id in items)if(done[id]){if((items[id].it.u||0)>dv(done[id]))delete done[id];else delete items[id]}
+  for(const id in items)if((del[id]||0)>=(items[id].it.u||0)&&del[id])delete items[id];
+  for(const id in done)if(del[id]&&del[id]>=dv(done[id]))delete done[id];
+  const Lw=Object.fromEntries((L.wins||[]).map(w=>[w.id,w])),Rw=Object.fromEntries((R.wins||[]).map(w=>[w.id,w]));
+  const ids=[...(L.wins||[]).map(w=>w.id),...(R.wins||[]).map(w=>w.id).filter(id=>!Lw[id])];
+  const out=[];
+  for(const id of ids){const l=Lw[id],r=Rw[id];const p=!l?r:!r?l:((r.u||0)>(l.u||0)?r:l);
+    if(del[id]&&del[id]>=(p.u||0))continue;
+    const w={...p};if(l){for(const k of ['x','y','w','h','z','open','min'])w[k]=l[k]}
+    if(p.items){const pos=Object.fromEntries(p.items.map((i,k)=>[i.id,k]));
+      w.items=Object.keys(items).filter(iid=>items[iid].wid===id).sort((a,b)=>((a in pos)?pos[a]:1e6+order[a])-((b in pos)?pos[b]:1e6+order[b])).map(iid=>items[iid].it)}
+    out.push(w)}
+  const cut=Date.now()-90*864e5;for(const k in del)if(del[k]<cut)delete del[k];
+  return {...L,wins:out,done:Object.values(done).sort((a,b)=>(a.doneAt||0)-(b.doneAt||0)),del};
+}
+const byId=(a,b)=>a.id<b.id?-1:1;
+function canon(D){return JSON.stringify({w:(D.wins||[]).map(w=>{const o={};for(const k in w)if(!LAYOUT.has(k)||k==='u')o[k]=w[k];return o}).sort(byId),d:(D.done||[]).slice().sort(byId),x:D.del||{}})}
+const shared=D=>({v:1,wins:D.wins,done:D.done||[],del:D.del||{},z:D.z});
 
 /* ---------- 동기화 (Supabase REST, 라이브러리 없음) ---------- */
-const SB_URL='https://avtwlvkmywnnqoprzsjd.supabase.co',SB_KEY='sb_publishable_eM_svBsdBfiZy8a_Day2Cg_GJaKOd4G';   /* 빌드할 때 채움 */
+const SB_URL='https://avtwlvkmywnnqoprzsjd.supabase.co',SB_KEY='sb_publishable_eM_svBsdBfiZy8a_Day2Cg_GJaKOd4G';
 const AKEY='stickyboard.auth';
 const canSync=()=>!!(SB_URL&&SB_KEY)&&!/claude\.ai|claudeusercontent|claude\.site/.test(location.hostname);
 let AUTH=null;try{AUTH=JSON.parse(localStorage.getItem(AKEY))}catch(e){}
-let syncState='off',lastSync=0,pushT=null,busy=false;
+let syncState='off',lastSync=0,pushT=null,busy=false,again=false;
 function setSync(st2){syncState=st2;const b=$('#sync');if(!b)return;b.hidden=!canSync();b.className='tb sync '+({on:'ok',err:'err',busy:'busy'}[st2]||'');
   b.querySelector('span').textContent=_({on:'syncOn',err:'syncErr',busy:'syncBusy'}[st2]||'syncOff')}
 async function sbAuth(path,body){const r=await fetch(SB_URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||j.message||('HTTP '+r.status));return j}
 function setSession(j){AUTH={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,email:j.user&&j.user.email,uid:j.user&&j.user.id};try{localStorage.setItem(AKEY,JSON.stringify(AUTH))}catch(e){}}
 async function token(){if(!AUTH)return null;if(Date.now()>AUTH.expires_at-60e3)setSession(await sbAuth('token?grant_type=refresh_token',{refresh_token:AUTH.refresh_token}));return AUTH.access_token}
-async function rest(method,q,body){const tok=await token();const r=await fetch(SB_URL+'/rest/v1/boards'+q,{method,headers:{apikey:SB_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:body?JSON.stringify(body):undefined});
+async function rest(method,q,body){const tok=await token();
+  const r=await fetch(SB_URL+'/rest/v1/boards'+q,{method,headers:{apikey:SB_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json',Prefer:'return=representation'},body:body?JSON.stringify(body):undefined});
   if(r.status===401){AUTH=null;try{localStorage.removeItem(AKEY)}catch(e){}setSync('off');throw new Error('auth')}
-  if(!r.ok)throw new Error('HTTP '+r.status);return method==='GET'?r.json():null}
-function schedulePush(){if(!canSync()||!AUTH)return;clearTimeout(pushT);pushT=setTimeout(push,1500)}
-async function push(){if(!canSync()||!AUTH||busy)return;busy=true;setSync('busy');
-  try{const now=new Date().toISOString();const rev=S.rev;await rest('POST','?on_conflict=user_id',{user_id:AUTH.uid,data:S,updated_at:now});
-    S.pushedRev=rev;S.remoteAt=now;lastSync=Date.now();setSync('on');try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-  catch(e){setSync(AUTH?'err':'off')}finally{busy=false}}
-async function pull(){if(!canSync()||!AUTH||busy)return;busy=true;setSync('busy');
-  try{const rows=await rest('GET','?select=data,updated_at&user_id=eq.'+AUTH.uid);const row=rows[0];busy=false;
-    if(!row){await push();return}
-    const first=!S.remoteAt; /* 이 기기의 첫 동기화: 클라우드 데이터를 우선 (로컬은 백업) */
-    if(first){try{localStorage.setItem(KEY+'.backup',JSON.stringify(S))}catch(e){}}
-    const remoteNewer=first||new Date(row.updated_at)>new Date(S.remoteAt);
-    const localDirty=!first&&S.rev!==S.pushedRev;
-    if(remoteNewer&&!localDirty){const lang=S.lang;S=row.data;S.lang=S.lang||lang;S.pushedRev=S.rev;S.remoteAt=row.updated_at;S.done=S.done||[];
-      quiet=true;applyLang();render();quiet=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-    else if(localDirty){await push();return}
-    lastSync=Date.now();setSync('on')}
-  catch(e){busy=false;setSync(AUTH?'err':'off')}}
+  if(r.status===409)return null;
+  if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+function schedulePush(){if(!canSync()||!AUTH)return;clearTimeout(pushT);pushT=setTimeout(sync,1200)}
+function applyLocal(M){const keep={lang:S.lang,focus:S.focus,pin:S.pin,rev:S.rev,remoteAt:S.remoteAt,sample:false};
+  snapshot();S={...M,...keep};S.done=S.done||[];S.del=S.del||{};if(!W(S.focus))S.focus=(S.wins.find(w=>w.open)||{}).id||null;
+  FP=fpAll();quiet=true;render();quiet=false;persist()}
+/* 가져오기 → 병합 → (내용이 달라졌으면) 조건부 저장. 그 사이 다른 기기가 저장했으면 다시 시도 */
+async function sync(){if(!canSync()||!AUTH)return;if(busy){again=true;return}busy=true;setSync('busy');clearTimeout(pushT);
+  try{stamp();
+    for(let t=0;t<4;t++){
+      const rows=await rest('GET','?select=data,updated_at&user_id=eq.'+AUTH.uid);const row=rows&&rows[0];
+      const now=new Date().toISOString();
+      if(!row){const ok=await rest('POST','',{user_id:AUTH.uid,data:shared(S),updated_at:now});if(ok){S.remoteAt=now;break}continue}
+      const R=row.data||{wins:[]};R.done=R.done||[];
+      /* 아직 예시 데이터뿐인 새 기기는 예시를 버리고 클라우드 내용을 그대로 받음 */
+      const M=(S.sample&&!S.remoteAt)?{...S,...shared(R)}:merge(S,R);
+      if(canon(M)!==canon(S))applyLocal(M);
+      if(canon(M)===canon(R)){S.remoteAt=row.updated_at;break}
+      const res=await rest('PATCH','?user_id=eq.'+AUTH.uid+'&updated_at=eq.'+encodeURIComponent(row.updated_at),{data:shared(S),updated_at:now});
+      if(res&&res.length){S.remoteAt=now;break}
+    }
+    lastSync=Date.now();setSync('on');persist()}
+  catch(e){setSync(AUTH?'err':'off')}
+  finally{busy=false;if(again){again=false;setTimeout(sync,300)}}}
 let syncing=false;
-function startSync(){pull();if(syncing)return;syncing=true;setInterval(pull,30000);addEventListener('focus',pull);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
+function startSync(){sync();if(syncing)return;syncing=true;setInterval(sync,30000);addEventListener('focus',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})}
 function syncDialog(){
   const o=dialog(AUTH?`<h3>${_('syncT')}</h3><p>${esc(AUTH.email||'')}<br>${_('lastSync')}: ${lastSync?fmtDT(lastSync):'—'}</p><div class="row"><button class="tb" data-x>${_('close')}</button><button class="tb" data-out>${_('logout')}</button><button class="tb pri" data-now>${_('syncNow')}</button></div>`
    :`<h3>${_('syncT')}</h3><p>${_('syncP')}</p><form data-f><label>${_('email')}</label><input class="in" type="email" name="e" autocomplete="username" required><label>${_('password')}</label><input class="in" type="password" name="p" autocomplete="current-password" minlength="6" required><div class="err" data-err></div>
     <div class="row"><button type="button" class="tb" data-x>${_('close')}</button><button type="button" class="tb" data-up>${_('signup')}</button><button class="tb pri">${_('login')}</button></div></form>`);
-  if(AUTH){o.querySelector('[data-now]').onclick=async()=>{o.remove();if(S.rev!==S.pushedRev)await push();else await pull()};
+  if(AUTH){o.querySelector('[data-now]').onclick=async()=>{o.remove();await sync()};
     o.querySelector('[data-out]').onclick=()=>{AUTH=null;try{localStorage.removeItem(AKEY)}catch(e){}o.remove();setSync('off')};return}
   const f=o.querySelector('form'),err=o.querySelector('[data-err]');
   const go=async up=>{const e=f.e.value.trim(),p=f.p.value;if(!e||p.length<6){err.textContent=_('password')+' ≥ 6';return}err.textContent='…';
@@ -543,7 +600,11 @@ document.addEventListener('click',e=>{
   case 'opendone':newWin('done');break;
   case 'data':{const o=dialog(`<h3>${_('dataT')}</h3><p>${_('dataP')}</p><textarea data-json>${esc(JSON.stringify(S))}</textarea><div class="row"><button class="tb" data-x>${_('close')}</button><button class="tb" data-imp>${_('imp')}</button><button class="tb pri" data-cp>${_('copy')}</button></div>`);
     o.querySelector('[data-cp]').onclick=ev=>copy(o.querySelector('[data-json]').value,ev.target);
-    o.querySelector('[data-imp]').onclick=ev=>{try{const j=JSON.parse(o.querySelector('[data-json]').value);if(!Array.isArray(j.wins))throw 0;S=j;S.done=S.done||[];o.remove();render()}catch(err){ev.target.textContent=_('badFmt')}};break}
+    o.querySelector('[data-imp]').onclick=ev=>{try{const v=o.querySelector('[data-json]').value;const j=JSON.parse(v);if(!Array.isArray(j.wins))throw 0;o.remove();restoreFrom(v)}catch(err){ev.target.textContent=_('badFmt')}};
+    const list=snaps();let first=null;try{first=localStorage.getItem(KEY+'.backup')}catch(e){}
+    const items=list.map((x,k)=>`<button class="mi" data-snap="${k}">↺ ${fmtDT(x.t)} · ${_('nWins',JSON.parse(x.d).wins.length)}</button>`).join('')+(first?`<button class="mi" data-snap="first">↺ ${_('snapFirst')}</button>`:'');
+    o.querySelector('.dlg').insertAdjacentHTML('beforeend',`<h3 style="margin-top:18px">${_('snapT')}</h3><p>${_('snapP')}</p><div class="snaps">${items||`<p class="empty">${_('snapEmpty')}</p>`}</div>`);
+    o.querySelectorAll('[data-snap]').forEach(b=>b.onclick=()=>{const k=b.dataset.snap;const d=k==='first'?first:list[+k].d;o.remove();restoreFrom(d);toast(_('snapDone'))});break}
   case 'menu':{const p=pop(ab,`<div class="sw">${COLORS.map(c=>`<button data-color="${c}" class="${c===w.color?'on':''}" style="--c:${c}" aria-label="${_('color')} ${c}"></button>`).join('')}</div><button class="mi" data-del>${_('delWinBtn')}</button>`);
     p.onclick=ev=>{const c=ev.target.closest('[data-color]');if(c){w.color=c.dataset.color;closePop();rerenderWin(w);refreshAll(x=>x.type==='map'||x.type==='record')}
       if(ev.target.closest('[data-del]')){closePop();confirmBox(_('delWin',w.title),()=>{S.wins=S.wins.filter(x=>x!==w);S.wins.forEach(x=>{if(x.links)x.links=x.links.filter(l=>l!==w.id)});render()})}};break}

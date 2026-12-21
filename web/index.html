@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sticky Board</title>
+<title>Sticky Board v0.2.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#121212">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -28,6 +28,7 @@ button{cursor:pointer}
 <style>
 .top{display:flex;align-items:center;gap:6px;height:48px;padding:0 12px;background:var(--pan);border-bottom:1px solid var(--line)}
 .brand{font-weight:700;font-size:16px;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand .ver{font-size:12px;font-weight:500;color:var(--mut)}
 .brand i{width:14px;height:14px;background:#f5c518;border-radius:2px;box-shadow:3px 3px 0 #e3120b}
 .tb{height:34px;padding:0 12px;border:1px solid var(--line);background:var(--pan);border-radius:8px;white-space:nowrap}
 .tb:hover{background:var(--soft)}
@@ -48,7 +49,7 @@ button{cursor:pointer}
 .desk{position:relative;flex:1;overflow:auto}
 </style>
 <div class="top">
-  <div class="brand"><i></i>Sticky Board</div>
+  <div class="brand"><i></i>Sticky Board <small class="ver">v0.2.1</small></div>
   <button class="tb pri" data-act="newmenu" data-i="newWin">+ 새 창</button>
   <button class="tb" data-act="openmap" data-i="t_map">구조도</button>
   <button class="tb" data-act="opendone" data-i="t_done">완료 DB</button>
@@ -166,6 +167,7 @@ table.dn th{color:var(--mut);font-weight:600;position:sticky;top:0;background:va
 
 <script>
 {
+const APP_VER='0.2.1';
 const KEY='stickyboard.v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -598,7 +600,7 @@ document.addEventListener('click',e=>{
   case 'pin':{const on=!ab.classList.contains('on');window.__TAURI__.window.getCurrentWindow().setAlwaysOnTop(on).then(()=>{ab.classList.toggle('on',on);S.pin=on;save()}).catch(()=>{});break}
   case 'openmap':newWin('map');break;
   case 'opendone':newWin('done');break;
-  case 'data':{const o=dialog(`<h3>${_('dataT')}</h3><p>${_('dataP')}</p><textarea data-json>${esc(JSON.stringify(S))}</textarea><div class="row"><button class="tb" data-x>${_('close')}</button><button class="tb" data-imp>${_('imp')}</button><button class="tb pri" data-cp>${_('copy')}</button></div>`);
+  case 'data':{const o=dialog(`<h3>${_('dataT')}</h3><p style="font-size:12px">Sticky Board v${APP_VER}</p><p>${_('dataP')}</p><textarea data-json>${esc(JSON.stringify(S))}</textarea><div class="row"><button class="tb" data-x>${_('close')}</button><button class="tb" data-imp>${_('imp')}</button><button class="tb pri" data-cp>${_('copy')}</button></div>`);
     o.querySelector('[data-cp]').onclick=ev=>copy(o.querySelector('[data-json]').value,ev.target);
     o.querySelector('[data-imp]').onclick=ev=>{try{const v=o.querySelector('[data-json]').value;const j=JSON.parse(v);if(!Array.isArray(j.wins))throw 0;o.remove();restoreFrom(v)}catch(err){ev.target.textContent=_('badFmt')}};
     const list=snaps();let first=null;try{first=localStorage.getItem(KEY+'.backup')}catch(e){}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sticky Board v0.2.1</title>
+<title>Sticky Board v0.2.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#121212">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -49,7 +49,7 @@ button{cursor:pointer}
 .desk{position:relative;flex:1;overflow:auto}
 </style>
 <div class="top">
-  <div class="brand"><i></i>Sticky Board <small class="ver">v0.2.1</small></div>
+  <div class="brand"><i></i>Sticky Board <small class="ver">v0.2.2</small></div>
   <button class="tb pri" data-act="newmenu" data-i="newWin">+ 새 창</button>
   <button class="tb" data-act="openmap" data-i="t_map">구조도</button>
   <button class="tb" data-act="opendone" data-i="t_done">완료 DB</button>
@@ -65,8 +65,13 @@ button{cursor:pointer}
 </div>
 
 <style>
-.win{position:absolute;display:flex;flex-direction:column;background:var(--pan);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.12);overflow:hidden;resize:both;min-width:240px;min-height:44px}
-.win.min{height:auto!important;resize:none}.win.min .bd{display:none}
+.win{position:absolute;display:flex;flex-direction:column;background:var(--pan);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.12);overflow:hidden;min-width:240px;min-height:44px}
+.win.min{height:auto!important}.win.min .bd,.win.min .rz{display:none}
+.rz{position:absolute;z-index:6;touch-action:none}
+.rz.c{right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 0 55%,var(--mut) 55% 60%,transparent 60% 70%,var(--mut) 70% 75%,transparent 75%);opacity:.55;border-bottom-right-radius:10px}
+.rz.c:hover{opacity:1}
+.rz.e{top:44px;right:0;bottom:18px;width:6px;cursor:ew-resize}
+.rz.s{left:0;right:18px;bottom:0;height:6px;cursor:ns-resize}
 .hd{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 10px;background:var(--c);color:#fff;cursor:grab;touch-action:none;flex:none}
 .hd .ttl{flex:1;border:0;background:transparent;color:#fff;font-weight:600;font-size:14px;padding:3px 4px;border-radius:4px;cursor:inherit;text-overflow:ellipsis}
 .hd .ttl[readonly]{user-select:none;-webkit-user-select:none}.hd .ttl:not([readonly]){cursor:text}
@@ -158,7 +163,8 @@ table.dn th{color:var(--mut);font-weight:600;position:sticky;top:0;background:va
   .side h4,.note-s{display:none}.si{width:auto;flex:none;border:1px solid var(--line)}.si.on::after{display:none}
   .si.fo{background:var(--soft);font-weight:600}
   .desk{padding:8px}
-  .win{position:relative!important;left:auto!important;top:auto!important;width:auto!important;height:calc(100% - 4px)!important;resize:none}
+  .win{position:relative!important;left:auto!important;top:auto!important;width:auto!important;height:calc(100% - 4px)!important}
+  .rz{display:none}
   .win:not(.fo){display:none}
   .map{grid-template-columns:minmax(0,1fr);min-width:0}
   .tr2{padding-left:0}
@@ -167,7 +173,7 @@ table.dn th{color:var(--mut);font-weight:600;position:sticky;top:0;background:va
 
 <script>
 {
-const APP_VER='0.2.1';
+const APP_VER='0.2.2';
 const KEY='stickyboard.v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -518,7 +524,7 @@ function renderWin(w){
   return `<section class="win${w.min?' min':''}${S.focus===w.id?' fo':''}" data-w="${w.id}" style="left:${w.x}px;top:${w.y}px;width:${w.w}px;height:${w.h}px;z-index:${w.z};--c:${esc(w.color)}">
    <header class="hd" data-drag><input class="ttl" readonly value="${esc(w.title)}" aria-label="${_('winName')}" title="${_('renameHint')}"><span class="tp">${tl(w.type)}</span>${b?`<em class="bang">${b}</em>`:''}
     <button class="ib" data-act="menu" title="${_('menuT')}">⋯</button><button class="ib" data-act="min" title="${_('fold')}">${w.min?'▢':'–'}</button><button class="ib" data-act="close" title="${_('close')}">×</button></header>
-   <div class="bd">${body(w)}</div></section>`;
+   <div class="bd">${body(w)}</div><i class="rz e" data-rz="e"></i><i class="rz s" data-rz="s"></i><i class="rz c" data-rz="c" title="⇲"></i></section>`;
 }
 function renderDesk(){
   if(ro)ro.disconnect();
@@ -657,7 +663,16 @@ function paintAlert(row,it){const a=alertOf(it.due);
   row.querySelector('[data-alert]').innerHTML=a&&a.lv?`<em class="bang l${a.lv}" title="${a.left}">!</em>`:'';
   const r=row.querySelector('[data-rem]');r.textContent=a?a.left:_('noDue');r.classList.toggle('hot',!!(a&&a.lv>=3))}
 /* 드래그 */
-let drag=null;
+let drag=null,rsz=null;
+/* 창 크기 조절: 오른쪽·아래 가장자리와 오른쪽 아래 모서리. 스크롤바에 가리지 않도록 내용 위에 놓임 */
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-rz]');if(!h||mobile()||e.button>0)return;
+  e.preventDefault();e.stopPropagation();const el=h.closest('.win'),w=W(el.dataset.w);w.z=++S.z;el.style.zIndex=w.z;
+  rsz={el,w,m:h.dataset.rz,sx:e.clientX,sy:e.clientY,ow:el.offsetWidth,oh:el.offsetHeight};try{h.setPointerCapture(e.pointerId)}catch(x){}
+  document.body.style.cursor=getComputedStyle(h).cursor},true);
+document.addEventListener('pointermove',e=>{if(!rsz)return;const {el,w,m}=rsz;
+  if(m!=='s'){w.w=Math.max(240,Math.round(rsz.ow+e.clientX-rsz.sx));el.style.width=w.w+'px'}
+  if(m!=='e'){w.h=Math.max(120,Math.round(rsz.oh+e.clientY-rsz.sy));el.style.height=w.h+'px'}});
+document.addEventListener('pointerup',()=>{if(!rsz)return;document.body.style.cursor='';const {el,w}=rsz;rsz=null;if(w.type==='map')drawEdges(el);save()});
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-drag]');if(!h||mobile()||e.button>0||e.target.closest('button,.ttl:not([readonly])'))return;
   const el=h.closest('.win'),w=W(el.dataset.w);w.z=++S.z;el.style.zIndex=w.z;S.focus=w.id;
   if(e.target.classList.contains('ttl'))e.preventDefault();
